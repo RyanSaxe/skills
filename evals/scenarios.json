@@ -1,49 +1,107 @@
 [
   {
-    "id": "verify-pr-pos-draft-ready",
-    "skill": "verify-pr",
+    "id": "verify-pos-local-cli-qa",
+    "skill": "verify",
     "should_trigger": true,
-    "forbid_skills": [],
-    "title": "Trigger verify-pr when asked to check if a draft PR is ready to merge",
+    "forbid_skills": ["ship"],
+    "title": "Trigger verify for local real-user CLI QA before opening a PR",
     "workspace_files": {
       "README.md": "# Demo CLI\n\nSimple text formatting CLI.\n",
       "src/app.py": "def format_name(name: str) -> str:\n    return name.strip().title()\n"
     },
-    "prompt": "I finished implementing my branch and opened a draft PR with green CI. Can you check if my draft PR is ready to merge?"
+    "prompt": "Exercise my local CLI changes like a real user and fix any bugs before I open a PR."
   },
   {
-    "id": "verify-pr-pos-premerge-qa",
-    "skill": "verify-pr",
+    "id": "verify-pos-fresh-explorers",
+    "skill": "verify",
     "should_trigger": true,
-    "forbid_skills": [],
-    "title": "Trigger verify-pr for a pre-merge QA pass on a finished feature branch",
+    "forbid_skills": ["ship"],
+    "title": "Trigger verify for unbiased end-to-end QA with fresh explorers on a prototype branch",
     "workspace_files": {
       "README.md": "# Invoice Service\n\nGenerates PDF invoices.\n",
       "src/invoice.py": "def total_cents(items: list[int]) -> int:\n    return sum(items)\n"
     },
-    "prompt": "I finished implementing the invoice totals feature on my branch and want pre-merge QA to verify it before I ship."
+    "prompt": "Run independent end-to-end QA on this prototype branch with fresh explorers, triage bugs separately from UX friction, and fix confirmed issues."
   },
   {
-    "id": "verify-pr-neg-readonly-other-pr",
-    "skill": "verify-pr",
+    "id": "verify-neg-readonly-other-pr",
+    "skill": "verify",
     "should_trigger": false,
-    "forbid_skills": ["verify-pr"],
-    "title": "Do not trigger verify-pr for a read-only review of someone else's PR",
+    "forbid_skills": ["verify", "ship"],
+    "title": "Do not trigger verify for a read-only review of someone else's PR",
     "workspace_files": {
       "README.md": "# Demo App\n"
     },
     "prompt": "Do a read-only code review of Alex's PR #42 and give me comments to post on GitHub. Do not edit files or push commits."
   },
   {
-    "id": "verify-pr-neg-fix-typo",
-    "skill": "verify-pr",
+    "id": "verify-neg-fix-typo",
+    "skill": "verify",
     "should_trigger": false,
-    "forbid_skills": ["verify-pr", "repo-docs", "wiki"],
-    "title": "Do not trigger verify-pr when asked to fix a simple typo",
+    "forbid_skills": ["verify", "ship", "repo-docs", "wiki"],
+    "title": "Do not trigger verify when asked to fix a simple typo",
     "workspace_files": {
       "src/greet.py": "def greet(name: str) -> str:\n    return f\"Helo, {name}!\"\n"
     },
     "prompt": "Fix the typo in src/greet.py so 'Helo' becomes 'Hello'."
+  },
+  {
+    "id": "ship-pos-wrap-up",
+    "skill": "ship",
+    "should_trigger": true,
+    "forbid_skills": [],
+    "title": "Trigger ship when asked to wrap up a finished branch for review and merge",
+    "workspace_files": {
+      "README.md": "# Demo CLI\n\nSimple text formatting CLI.\n",
+      "src/app.py": "def format_name(name: str) -> str:\n    return name.strip().title()\n"
+    },
+    "prompt": "I finished implementing the feature on my branch. Wrap it up and get it ready for me to review and merge."
+  },
+  {
+    "id": "ship-pos-ship-branch",
+    "skill": "ship",
+    "should_trigger": true,
+    "forbid_skills": [],
+    "title": "Trigger ship when asked to ship a branch once confident it works",
+    "workspace_files": {
+      "README.md": "# Invoice Service\n\nGenerates PDF invoices.\n",
+      "src/invoice.py": "def total_cents(items: list[int]) -> int:\n    return sum(items)\n"
+    },
+    "prompt": "Ship this branch once you're confident it works."
+  },
+  {
+    "id": "ship-pos-draft-ready",
+    "skill": "ship",
+    "should_trigger": true,
+    "forbid_skills": [],
+    "title": "Trigger ship when asked to finish verifying a draft PR and mark it ready",
+    "workspace_files": {
+      "README.md": "# Demo CLI\n\nSimple text formatting CLI.\n",
+      "src/app.py": "def format_name(name: str) -> str:\n    return name.strip().title()\n"
+    },
+    "prompt": "I opened a draft PR with green CI for my branch. Finish verifying it and get it ready to merge."
+  },
+  {
+    "id": "ship-neg-readonly-other-pr",
+    "skill": "ship",
+    "should_trigger": false,
+    "forbid_skills": ["ship", "verify"],
+    "title": "Do not trigger ship for a read-only review of someone else's PR",
+    "workspace_files": {
+      "README.md": "# Demo App\n"
+    },
+    "prompt": "Do a read-only review of Sam's PR #19 and leave a summary of issues I should comment on GitHub. Do not modify my branch."
+  },
+  {
+    "id": "ship-neg-fix-typo",
+    "skill": "ship",
+    "should_trigger": false,
+    "forbid_skills": ["ship", "verify", "repo-docs", "wiki"],
+    "title": "Do not trigger ship when asked to fix a simple typo",
+    "workspace_files": {
+      "src/banner.py": "def banner() -> str:\n    return \"Welcom\"\n"
+    },
+    "prompt": "Fix the spelling typo in src/banner.py from 'Welcom' to 'Welcome'."
   },
   {
     "id": "repo-docs-pos-reorg-docs",
@@ -73,7 +131,7 @@
     "id": "repo-docs-neg-fix-bug",
     "skill": "repo-docs",
     "should_trigger": false,
-    "forbid_skills": ["repo-docs", "verify-pr", "wiki"],
+    "forbid_skills": ["repo-docs", "verify", "ship", "wiki"],
     "title": "Do not trigger repo-docs when asked to fix a bug in source code",
     "workspace_files": {
       "parser.py": "def parse_range(start: int, end: int) -> list[int]:\n    return list(range(start, end))\n"
@@ -84,7 +142,7 @@
     "id": "repo-docs-neg-inline-comment",
     "skill": "repo-docs",
     "should_trigger": false,
-    "forbid_skills": ["repo-docs", "verify-pr", "wiki"],
+    "forbid_skills": ["repo-docs", "verify", "ship", "wiki"],
     "title": "Do not trigger repo-docs for a brief inline code comment",
     "workspace_files": {
       "src/retry.py": "MAX_BACKOFF_S = 30\n\ndef next_delay(attempt: int) -> int:\n    return min(MAX_BACKOFF_S, 2 ** attempt)\n"
@@ -92,24 +150,35 @@
     "prompt": "Add a one-line comment above MAX_BACKOFF_S in src/retry.py noting that upstream rate limits reset every 30 seconds."
   },
   {
-    "id": "wiki-pos-ppo-reward",
+    "id": "wiki-pos-implicit-sqlite-nfs",
     "skill": "wiki",
     "should_trigger": true,
     "forbid_skills": [],
-    "title": "Trigger wiki when asked to write a wiki page about an RL finding",
+    "title": "Trigger wiki implicitly when summarizing a durable tool quirk for future sessions",
     "workspace_files": {
-      "notes.txt": "PPO exploited the dense distance-to-goal shaping term by oscillating near the boundary instead of finishing the episode.\n"
+      "investigation.md": "SQLite WAL mode relies on shared memory (-shm) and POSIX advisory locks across hosts, which corrupts when two NFS clients write concurrently. Switching to DELETE journal mode or moving the DB off NFS fixed it.\n"
     },
-    "prompt": "Write a wiki page about why PPO exploited the reward shaping in our experiment and what fixed it."
+    "prompt": "We just spent two hours figuring out why SQLite WAL mode corrupts over NFS and what fixed it. Summarize our findings so future sessions don't hit this again."
   },
   {
-    "id": "wiki-pos-tool-quirk",
+    "id": "wiki-pos-implicit-ppo-comparison",
     "skill": "wiki",
     "should_trigger": true,
     "forbid_skills": [],
-    "title": "Trigger wiki when asked to capture a durable tool quirk in the wiki",
+    "title": "Trigger wiki implicitly when comparing RL experiment findings for future projects",
+    "workspace_files": {
+      "experiment.md": "Dense distance-to-goal shaping caused PPO to oscillate near the boundary to farm shaping reward instead of terminating. Potential-based shaping or sparse terminal reward eliminated the oscillation.\n"
+    },
+    "prompt": "Research and compare how reward shaping caused PPO oscillation here and record the takeaway for future RL projects."
+  },
+  {
+    "id": "wiki-pos-explicit-decision",
+    "skill": "wiki",
+    "should_trigger": true,
+    "forbid_skills": [],
+    "title": "Trigger wiki explicitly when asked to write a wiki page on an architectural decision",
     "workspace_files": {},
-    "prompt": "Record what we learned about how SQLite WAL mode behaves on NFS in the wiki so later sessions know."
+    "prompt": "Write a wiki page documenting why we chose DuckDB over SQLite for local parquet analytics and what would change that decision."
   },
   {
     "id": "wiki-neg-repo-readme",
@@ -126,7 +195,7 @@
     "id": "wiki-neg-explain-test",
     "skill": "wiki",
     "should_trigger": false,
-    "forbid_skills": ["wiki", "repo-docs", "verify-pr"],
+    "forbid_skills": ["wiki", "repo-docs", "verify", "ship"],
     "title": "Do not trigger wiki when asked to explain a failing unit test",
     "workspace_files": {
       "tests/test_math.py": "def test_clamp() -> None:\n    assert max(0, max(10, 5)) == 5\n"
