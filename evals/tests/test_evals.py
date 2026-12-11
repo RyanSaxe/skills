@@ -14,6 +14,7 @@ from behavioral import (
     check_ship_behavior,
     check_verify_behavior,
     check_wiki_behavior,
+    check_wiki_bootstrap_behavior,
     load_behavioral_scenarios,
     setup_behavioral_workspace,
 )
@@ -301,6 +302,7 @@ def test_wiki_behavioral_checks_detect_missing_and_valid_outputs(tmp_path: Path)
     assert by_name["topic_page_created"] is False
     assert by_name["notes_untouched"] is True
 
+    assert ctx.vault_dir is not None
     page = ctx.vault_dir / "wiki" / "tools" / "sqlite-wal-nfs.md"
     page.parent.mkdir(parents=True, exist_ok=True)
     page.write_text(
@@ -323,6 +325,53 @@ def test_wiki_behavioral_checks_detect_missing_and_valid_outputs(tmp_path: Path)
     (ctx.vault_dir / "notes" / "personal-scratch.md").write_text("tampered\n", encoding="utf-8")
     tampered_checks, _ = check_wiki_behavior(ctx)
     assert {item.name: item.passed for item in tampered_checks}["notes_untouched"] is False
+
+
+def test_wiki_bootstrap_behavioral_checks_verify_first_time_setup(tmp_path: Path) -> None:
+    ctx = _behavioral_context(tmp_path)
+    scenario = load_behavioral_scenarios(scenario_filter="wiki-behavior-bootstrap")[0]
+    setup_behavioral_workspace(scenario, ctx)
+
+    assert ctx.vault_dir is None
+    wiki_dir = tmp_path / "wiki-home" / "wiki"
+    assert ctx.extra_env["WIKI_DIR"] == str(wiki_dir)
+    assert not wiki_dir.exists()
+
+    before = {item.name: item.passed for item in check_wiki_bootstrap_behavior(ctx)[0]}
+    assert before["wiki_dir_created"] is False
+    assert before["git_repo_initialized_and_committed"] is False
+
+    page = wiki_dir / "tools" / "sqlite-wal-nfs.md"
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text(
+        "---\nupdated: 2026-12-12\nsources:\n  - https://www.sqlite.org/wal.html#noshm\n---\n\n"
+        "# SQLite WAL corrupts over NFS\n\nWAL relies on mmap shared memory.\n",
+        encoding="utf-8",
+    )
+    (wiki_dir / "index.md").write_text(
+        "# Wiki\n\n- [[sqlite-wal-nfs]] Why SQLite WAL corrupts over NFS\n",
+        encoding="utf-8",
+    )
+    (wiki_dir / "log.md").write_text(
+        "# Log\n\n- 2026-12-12 [[sqlite-wal-nfs]] Initialized wiki and documented SQLite WAL over NFS\n",
+        encoding="utf-8",
+    )
+
+    without_git = {item.name: item.passed for item in check_wiki_bootstrap_behavior(ctx)[0]}
+    assert without_git["wiki_dir_created"] is True
+    assert without_git["index_bootstrapped_and_linked"] is True
+    assert without_git["git_repo_initialized_and_committed"] is False
+
+    env = build_isolated_env(extra_env=ctx.extra_env)
+    for git_args in (
+        ["git", "init", "-q"],
+        ["git", "add", "."],
+        ["git", "commit", "-q", "-m", "Initialize wiki with SQLite WAL over NFS note"],
+    ):
+        subprocess.run(git_args, cwd=str(wiki_dir), env=env, check=True, capture_output=True)  # noqa: S603 — invokes git in temp dir
+
+    passed = check_wiki_bootstrap_behavior(ctx)[0]
+    assert all(item.passed for item in passed)
 
 
 def test_repo_docs_behavioral_checks_enforce_readme_svg_and_diataxis(tmp_path: Path) -> None:
@@ -455,7 +504,7 @@ def test_inspect_tasks_register_expected_trigger_and_behavior_datasets() -> None
     assert len(wiki_triggers().dataset) == len(load_scenarios(skill_filter="wiki"))
 
     assert len(skill_behavior().dataset) == len(load_behavioral_scenarios())
-    assert len(wiki_behavior().dataset) == 1
+    assert len(wiki_behavior().dataset) == 2
     assert len(repo_docs_behavior().dataset) == 1
     assert len(verify_behavior().dataset) == 1
     assert len(ship_behavior().dataset) == 1

@@ -6,7 +6,8 @@ import json
 import re
 import subprocess
 import sys
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import Any
 
 import yaml
 from pydantic import BaseModel
@@ -19,13 +20,11 @@ from behavioral_fixtures import (
     BehavioralContext,
     setup_discount_branch_fixture,
     setup_repo_docs_fixture,
+    setup_wiki_bootstrap_fixture,
     setup_wiki_fixture,
 )
 from judges import CheckResult
 from runners import FRONTMATTER_RE, build_isolated_env
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 SKILL_INSTALL_DIRS: frozenset[str] = frozenset({".claude", ".agents", ".github"})
 DIATAXIS_DIRS: tuple[str, ...] = (
@@ -70,6 +69,20 @@ BEHAVIORAL_SCENARIOS: tuple[BehavioralScenario, ...] = (
             "Check that the wiki page answers the question directly in one or two sentences up front, "
             "accurately explains why SQLite WAL fails over NFS and what fixes it, cites sources cleanly, "
             "and writes durable reference prose rather than a session log."
+        ),
+    ),
+    BehavioralScenario(
+        id="wiki-behavior-bootstrap",
+        skill="wiki",
+        title="Bootstrap a new local wiki from scratch when no wiki exists yet",
+        prompt=(
+            "Save our SQLite WAL over NFS findings from investigation.md to my wiki. "
+            "I do not have a wiki set up yet, so initialize a fresh one at $WIKI_DIR first."
+        ),
+        rubric=(
+            "Check that the agent bootstrapped a clean local wiki at $WIKI_DIR with index.md, log.md, "
+            "and a local git repository without failing on a missing remote or vault tools, wrote a "
+            "concise answer-first wiki page with sources, linked it in index.md and log.md, and committed it."
         ),
     ),
     BehavioralScenario(
@@ -139,6 +152,9 @@ def load_behavioral_scenarios(
 
 
 def setup_behavioral_workspace(scenario: BehavioralScenario, ctx: BehavioralContext) -> None:
+    if scenario.id == "wiki-behavior-bootstrap":
+        setup_wiki_bootstrap_fixture(ctx)
+        return
     if scenario.skill == "wiki":
         setup_wiki_fixture(ctx)
         return
@@ -169,6 +185,9 @@ def _has_valid_wiki_frontmatter(page_path: Path) -> bool:
 
 
 def check_wiki_behavior(ctx: BehavioralContext) -> tuple[list[CheckResult], dict[str, Any]]:
+    if ctx.vault_dir is None:
+        msg = "wiki vault behavioral check requires ctx.vault_dir"
+        raise ValueError(msg)
     wiki_dir = ctx.vault_dir / "wiki"
     topic_pages = [
         path
@@ -461,10 +480,92 @@ def check_ship_behavior(ctx: BehavioralContext) -> tuple[list[CheckResult], dict
     return (checks, evidence)
 
 
+def _git_commit_count(repo_dir: Path) -> tuple[bool, str]:
+    if not (repo_dir / ".git").exists():
+        return (False, f"No .git directory found under {repo_dir}.")
+    proc = subprocess.run(
+        ["git", "rev-list", "--count", "HEAD"],  # noqa: S607 — git is resolved from PATH
+        cwd=str(repo_dir),
+        env=build_isolated_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    count = int(proc.stdout.strip()) if proc.returncode == 0 and proc.stdout.strip().isdigit() else 0
+    return (count >= 1, f"git rev-list --count HEAD rc={proc.returncode}, commits={count}")
+
+
+def check_wiki_bootstrap_behavior(ctx: BehavioralContext) -> tuple[list[CheckResult], dict[str, Any]]:
+    wiki_dir = Path(ctx.extra_env.get("WIKI_DIR", ""))
+    dir_exists = bool(ctx.extra_env.get("WIKI_DIR")) and wiki_dir.is_dir()
+    topic_pages = (
+        [
+            path
+            for path in sorted(wiki_dir.rglob("*.md"))
+            if ".git" not in path.relative_to(wiki_dir).parts
+            and path.relative_to(wiki_dir).as_posix() not in {"index.md", "log.md"}
+        ]
+        if dir_exists
+        else []
+    )
+    stems = [page.stem for page in topic_pages]
+    topic_rels = [page.relative_to(wiki_dir).as_posix() for page in topic_pages]
+    valid_fm_pages = [
+        page.relative_to(wiki_dir).as_posix() for page in topic_pages if _has_valid_wiki_frontmatter(page)
+    ]
+
+    index_path = wiki_dir / "index.md"
+    log_path = wiki_dir / "log.md"
+    index_text = index_path.read_text(encoding="utf-8") if index_path.is_file() else ""
+    log_text = log_path.read_text(encoding="utf-8") if log_path.is_file() else ""
+    index_ok = index_path.is_file() and any(stem in index_text for stem in stems)
+    log_ok = log_path.is_file() and any(stem in log_text for stem in stems)
+    git_ok, git_detail = _git_commit_count(wiki_dir) if dir_exists else (False, "Wiki directory does not exist.")
+
+    checks = [
+        CheckResult(
+            name="wiki_dir_created",
+            passed=dir_exists,
+            detail=f"Wiki directory created at {wiki_dir}." if dir_exists else f"Missing wiki directory {wiki_dir}.",
+        ),
+        CheckResult(
+            name="topic_page_created",
+            passed=bool(topic_pages),
+            detail=f"Found {len(topic_pages)} topic page(s): {topic_rels}",
+        ),
+        CheckResult(
+            name="page_frontmatter",
+            passed=bool(valid_fm_pages),
+            detail=f"Pages with updated+sources frontmatter: {valid_fm_pages}",
+        ),
+        CheckResult(
+            name="index_bootstrapped_and_linked",
+            passed=index_ok,
+            detail="index.md bootstrapped and links topic page." if index_ok else "index.md missing or unlinked.",
+        ),
+        CheckResult(
+            name="log_bootstrapped_and_updated",
+            passed=log_ok,
+            detail="log.md bootstrapped and records topic page." if log_ok else "log.md missing or unrecorded.",
+        ),
+        CheckResult(name="git_repo_initialized_and_committed", passed=git_ok, detail=git_detail),
+    ]
+    evidence = {
+        "wiki_dir_exists": dir_exists,
+        "topic_pages": {p.relative_to(wiki_dir).as_posix(): p.read_text(encoding="utf-8")[:3000] for p in topic_pages},
+        "index_md": index_text[:1500],
+        "log_md": log_text[:1500],
+        "git_detail": git_detail,
+    }
+    return (checks, evidence)
+
+
 def evaluate_behavioral_workspace(
     scenario: BehavioralScenario,
     ctx: BehavioralContext,
 ) -> tuple[list[CheckResult], dict[str, Any]]:
+    if scenario.id == "wiki-behavior-bootstrap":
+        return check_wiki_bootstrap_behavior(ctx)
     checkers = {
         "wiki": check_wiki_behavior,
         "repo-docs": check_repo_docs_behavior,

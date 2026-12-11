@@ -83,7 +83,7 @@ class RunnerConfig(BaseModel):
     turn_timeout_s: int = 90
     max_turns: int = 4
     workspace_dir: Path
-    vault_dir: Path
+    vault_dir: Path | None = None
     xdg_config_dir: Path
     extra_write_dirs: list[Path] = Field(default_factory=list)
     extra_path_dirs: list[Path] = Field(default_factory=list)
@@ -99,7 +99,7 @@ def build_isolated_env(
     env = {
         key: val
         for key, val in os.environ.items()
-        if key not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CLAUDECODE"}
+        if key not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CLAUDECODE", "VAULT_DIR", "WIKI_DIR"}
     }
     if vault_dir is not None:
         env["VAULT_DIR"] = str(vault_dir)
@@ -327,7 +327,7 @@ def _maybe_wrap_seatbelt(config: RunnerConfig, cmd: list[str]) -> tuple[list[str
         return (cmd, None)
     write_dirs = [
         config.workspace_dir,
-        config.vault_dir,
+        *([config.vault_dir] if config.vault_dir is not None else []),
         config.xdg_config_dir,
         *config.extra_write_dirs,
         *_cli_state_write_dirs(config.runner),

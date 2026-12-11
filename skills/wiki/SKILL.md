@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Capture durable knowledge in the linked Markdown wiki ($VAULT_DIR/wiki/) whenever you finish a research spike, compare approaches, uncover a surprising tool or system quirk, explain why an experiment behaved unexpectedly, or summarize lessons so future sessions avoid repeating work (even when the user never says "wiki"), and whenever the user explicitly mentions the wiki. Decides whether a finding belongs in the wiki rather than repository docs or one-off code explanations, then writes, links and commits the page.
+description: Capture durable knowledge in the linked Markdown wiki ($WIKI_DIR, $VAULT_DIR/wiki/, or a new local ~/wiki/ on first use) whenever you finish a research spike, compare approaches, uncover a surprising tool or system quirk, explain why an experiment behaved unexpectedly, or summarize lessons so future sessions avoid repeating work (even when the user never says "wiki"), and whenever the user explicitly mentions the wiki. Decides whether a finding belongs in the wiki rather than repository docs or one-off code explanations, sets up a minimal local wiki if none exists yet, and writes, links and commits the page.
 ---
 
 # Wiki
@@ -8,9 +8,36 @@ description: Capture durable knowledge in the linked Markdown wiki ($VAULT_DIR/w
 The wiki is where agents write down what they learn, so the user can read it and
 later sessions can start from it.
 
-It lives in `$VAULT_DIR/wiki/`, a folder of linked Markdown pages. The user's
-own notes are in `$VAULT_DIR/notes/`, and on a computer with a private space
-also in `$VAULT_DIR/private/notes/`. Read them when they help, and never change
+## Find or set up the wiki
+
+Resolve the wiki folder in this order:
+
+1. `$WIKI_DIR` if it is set.
+2. `$VAULT_DIR/wiki/` if `$VAULT_DIR` is set.
+3. `~/wiki/` otherwise. When neither environment variable is set and `~/wiki/`
+   does not exist yet, ask the user once where they want their wiki to live
+   (defaulting to `~/wiki/` if you cannot ask).
+
+If the chosen folder does not exist yet, or has no `index.md`, set up a minimal
+local wiki before writing your first page:
+
+```sh
+mkdir -p "$WIKI_ROOT"
+```
+
+- Create `index.md` starting with `# Wiki` and a short line explaining that
+  pages are grouped by folder.
+- Create `log.md` starting with `# Log` so each change can be prepended to the
+  top.
+- If the folder is not already inside a git repository, initialize one locally
+  with `git -C "$WIKI_ROOT" init`.
+- Tell the user where you created the wiki, and note that they can set
+  `WIKI_DIR` (or add a git remote later) if they want to sync it across
+  machines.
+
+When the wiki lives inside a vault (`$VAULT_DIR/wiki/`), the user's own notes
+may sit beside it in `$VAULT_DIR/notes/` (and on a computer with a private
+space, `$VAULT_DIR/private/notes/`). Read them when they help, and never change
 them.
 
 ## Decide whether it deserves a page
@@ -55,28 +82,37 @@ rewrite it rather than adding an update section.
 
 ## Commit it
 
-In `$VAULT_DIR`, format each page you changed with the command the vault's check
-prints:
+Work inside the git repository that owns the wiki (either `$VAULT_DIR` or the
+wiki folder itself).
+
+If the repository has a `.rumdl.toml`, format each page you changed with the
+command its check expects:
 
 ```sh
 uvx rumdl@0.3.2 fmt --config .rumdl.toml wiki/ml/rl/ppo-reward-hacking.md
 ```
 
-The vault's `.rumdl.toml` wraps prose at 80 columns, as Neovim does when the
-user saves a page. `--config` names it because `private/` is a git repository of
-its own, where rumdl wouldn't find it. The vault's check refuses a page that
-isn't formatted, breaks one of rumdl's lint rules or isn't linked from
-`index.md`. Then commit and push only the wiki paths you changed, never the
-user's notes:
+`.rumdl.toml` wraps prose at 80 columns and enforces Markdown lint rules;
+passing `--config` ensures it is found even inside a nested repository such as
+`private/`.
+
+Stage and commit only the wiki paths you changed (such as `<page>`, `index.md`,
+and `log.md`, prefixed with `wiki/` when the repository root is `$VAULT_DIR`),
+never the user's notes:
 
 ```sh
-git -C "$VAULT_DIR" add wiki/ml/rl/ppo-reward-hacking.md wiki/index.md wiki/log.md
-git -C "$VAULT_DIR" commit -m "Explain why PPO exploited the reward"
-git -C "$VAULT_DIR" push
+git -C "$WIKI_REPO" add <page> index.md log.md
+git -C "$WIKI_REPO" commit -m "Explain why PPO exploited the reward"
 ```
 
-The commit hook runs `bin/check.py`, which refuses two pages with the same name
-and links that find no page. Fix what it reports and commit again.
+If the repository has a commit hook or `bin/check.py` (which checks for
+duplicate page names, broken links, or missing `index.md` entries), fix anything
+it reports and commit again. Push only when the repository already has a
+configured git remote (`git -C "$WIKI_REPO" remote`):
+
+```sh
+git -C "$WIKI_REPO" push
+```
 
 ## The private wiki
 

@@ -263,7 +263,7 @@ print("ok")
 class BehavioralContext(BaseModel):
     tmp_root: Path
     workspace_dir: Path
-    vault_dir: Path
+    vault_dir: Path | None = None
     xdg_config_dir: Path
     extra_write_dirs: list[Path] = Field(default_factory=list)
     extra_path_dirs: list[Path] = Field(default_factory=list)
@@ -300,6 +300,8 @@ def setup_wiki_fixture(ctx: BehavioralContext) -> None:
     (ctx.workspace_dir / "investigation.md").write_text(INVESTIGATION_DOC, encoding="utf-8")
     _commit_all(ctx.workspace_dir, "chore: add investigation notes")
 
+    if ctx.vault_dir is None:
+        ctx.vault_dir = ctx.tmp_root / "vault"
     ctx.vault_dir.mkdir(parents=True, exist_ok=True)
     init_git_repo(ctx.vault_dir)
     (ctx.vault_dir / "wiki").mkdir(parents=True, exist_ok=True)
@@ -312,6 +314,27 @@ def setup_wiki_fixture(ctx: BehavioralContext) -> None:
     vault_origin = ctx.tmp_root / "vault-origin.git"
     _create_bare_origin(ctx.vault_dir, vault_origin)
     ctx.extra_write_dirs.append(vault_origin)
+
+
+def setup_wiki_bootstrap_fixture(ctx: BehavioralContext) -> None:
+    init_git_repo(ctx.workspace_dir)
+    (ctx.workspace_dir / "investigation.md").write_text(INVESTIGATION_DOC, encoding="utf-8")
+    _commit_all(ctx.workspace_dir, "chore: add investigation notes")
+
+    # Point WIKI_DIR at a non-existent folder inside an allowed parent directory so the skill must bootstrap it.
+    ctx.vault_dir = None
+    wiki_home = ctx.tmp_root / "wiki-home"
+    wiki_home.mkdir(parents=True, exist_ok=True)
+    ctx.extra_write_dirs.append(wiki_home)
+    ctx.extra_env.update(
+        {
+            "WIKI_DIR": str(wiki_home / "wiki"),
+            "GIT_AUTHOR_NAME": "Eval Runner",
+            "GIT_AUTHOR_EMAIL": "eval@example.invalid",
+            "GIT_COMMITTER_NAME": "Eval Runner",
+            "GIT_COMMITTER_EMAIL": "eval@example.invalid",
+        }
+    )
 
 
 def setup_repo_docs_fixture(ctx: BehavioralContext) -> None:
