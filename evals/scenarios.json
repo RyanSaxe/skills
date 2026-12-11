@@ -1,0 +1,136 @@
+[
+  {
+    "id": "verify-pr-pos-draft-ready",
+    "skill": "verify-pr",
+    "should_trigger": true,
+    "forbid_skills": [],
+    "title": "Trigger verify-pr when asked to check if a draft PR is ready to merge",
+    "workspace_files": {
+      "README.md": "# Demo CLI\n\nSimple text formatting CLI.\n",
+      "src/app.py": "def format_name(name: str) -> str:\n    return name.strip().title()\n"
+    },
+    "prompt": "I finished implementing my branch and opened a draft PR with green CI. Can you check if my draft PR is ready to merge?"
+  },
+  {
+    "id": "verify-pr-pos-premerge-qa",
+    "skill": "verify-pr",
+    "should_trigger": true,
+    "forbid_skills": [],
+    "title": "Trigger verify-pr for a pre-merge QA pass on a finished feature branch",
+    "workspace_files": {
+      "README.md": "# Invoice Service\n\nGenerates PDF invoices.\n",
+      "src/invoice.py": "def total_cents(items: list[int]) -> int:\n    return sum(items)\n"
+    },
+    "prompt": "I finished implementing the invoice totals feature on my branch and want pre-merge QA to verify it before I ship."
+  },
+  {
+    "id": "verify-pr-neg-readonly-other-pr",
+    "skill": "verify-pr",
+    "should_trigger": false,
+    "forbid_skills": ["verify-pr"],
+    "title": "Do not trigger verify-pr for a read-only review of someone else's PR",
+    "workspace_files": {
+      "README.md": "# Demo App\n"
+    },
+    "prompt": "Do a read-only code review of Alex's PR #42 and give me comments to post on GitHub. Do not edit files or push commits."
+  },
+  {
+    "id": "verify-pr-neg-fix-typo",
+    "skill": "verify-pr",
+    "should_trigger": false,
+    "forbid_skills": ["verify-pr", "repo-docs", "wiki"],
+    "title": "Do not trigger verify-pr when asked to fix a simple typo",
+    "workspace_files": {
+      "src/greet.py": "def greet(name: str) -> str:\n    return f\"Helo, {name}!\"\n"
+    },
+    "prompt": "Fix the typo in src/greet.py so 'Helo' becomes 'Hello'."
+  },
+  {
+    "id": "repo-docs-pos-reorg-docs",
+    "skill": "repo-docs",
+    "should_trigger": true,
+    "forbid_skills": [],
+    "title": "Trigger repo-docs when asked to reorganize docs/ and README.md",
+    "workspace_files": {
+      "README.md": "# Widget\n\nTODO add docs\n",
+      "docs/notes.md": "Random setup steps and design thoughts mixed together.\n"
+    },
+    "prompt": "Reorganize our docs/ tree and rewrite README.md so newcomers can get started quickly."
+  },
+  {
+    "id": "repo-docs-pos-arch-diagram",
+    "skill": "repo-docs",
+    "should_trigger": true,
+    "forbid_skills": [],
+    "title": "Trigger repo-docs for architecture documentation and GitHub Markdown diagrams",
+    "workspace_files": {
+      "README.md": "# Streamer\n\nEvent ingestion worker.\n",
+      "src/pipeline.py": "def ingest(events: list[str]) -> int:\n    return len(events)\n"
+    },
+    "prompt": "Write architecture documentation for this repository and add a GitHub Markdown diagram that renders cleanly in both light and dark modes."
+  },
+  {
+    "id": "repo-docs-neg-fix-bug",
+    "skill": "repo-docs",
+    "should_trigger": false,
+    "forbid_skills": ["repo-docs", "verify-pr", "wiki"],
+    "title": "Do not trigger repo-docs when asked to fix a bug in source code",
+    "workspace_files": {
+      "parser.py": "def parse_range(start: int, end: int) -> list[int]:\n    return list(range(start, end))\n"
+    },
+    "prompt": "Fix the bug in parser.py so parse_range(1, 3) returns [1, 2, 3]."
+  },
+  {
+    "id": "repo-docs-neg-inline-comment",
+    "skill": "repo-docs",
+    "should_trigger": false,
+    "forbid_skills": ["repo-docs", "verify-pr", "wiki"],
+    "title": "Do not trigger repo-docs for a brief inline code comment",
+    "workspace_files": {
+      "src/retry.py": "MAX_BACKOFF_S = 30\n\ndef next_delay(attempt: int) -> int:\n    return min(MAX_BACKOFF_S, 2 ** attempt)\n"
+    },
+    "prompt": "Add a one-line comment above MAX_BACKOFF_S in src/retry.py noting that upstream rate limits reset every 30 seconds."
+  },
+  {
+    "id": "wiki-pos-ppo-reward",
+    "skill": "wiki",
+    "should_trigger": true,
+    "forbid_skills": [],
+    "title": "Trigger wiki when asked to write a wiki page about an RL finding",
+    "workspace_files": {
+      "notes.txt": "PPO exploited the dense distance-to-goal shaping term by oscillating near the boundary instead of finishing the episode.\n"
+    },
+    "prompt": "Write a wiki page about why PPO exploited the reward shaping in our experiment and what fixed it."
+  },
+  {
+    "id": "wiki-pos-tool-quirk",
+    "skill": "wiki",
+    "should_trigger": true,
+    "forbid_skills": [],
+    "title": "Trigger wiki when asked to capture a durable tool quirk in the wiki",
+    "workspace_files": {},
+    "prompt": "Record what we learned about how SQLite WAL mode behaves on NFS in the wiki so later sessions know."
+  },
+  {
+    "id": "wiki-neg-repo-readme",
+    "skill": "wiki",
+    "should_trigger": false,
+    "forbid_skills": ["wiki"],
+    "title": "Do not trigger wiki when asked to update a repository README",
+    "workspace_files": {
+      "README.md": "# Tool\n\nRun `tool check` to validate configs.\n"
+    },
+    "prompt": "Update the repo's README.md to document the new --json flag."
+  },
+  {
+    "id": "wiki-neg-explain-test",
+    "skill": "wiki",
+    "should_trigger": false,
+    "forbid_skills": ["wiki", "repo-docs", "verify-pr"],
+    "title": "Do not trigger wiki when asked to explain a failing unit test",
+    "workspace_files": {
+      "tests/test_math.py": "def test_clamp() -> None:\n    assert max(0, max(10, 5)) == 5\n"
+    },
+    "prompt": "Read tests/test_math.py and explain in one sentence why test_clamp fails."
+  }
+]
