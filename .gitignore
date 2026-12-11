@@ -1,0 +1,10 @@
+.DS_Store
+.rumdl_cache/
+agent-notes/
+*.log
+evals/.venv/
+evals/logs/
+evals/*.local.json
+evals/**/__pycache__/
+evals/.pytest_cache/
+evals/.ruff_cache/
