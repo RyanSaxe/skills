@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Use whenever you learn something during the work, about a field, a tool or why something was chosen, and whenever the user mentions the wiki. Decides whether it deserves a page, then writes it.
+description: Capture durable knowledge in the linked Markdown wiki ($VAULT_DIR/wiki/) whenever you finish a research spike, compare approaches, uncover a surprising tool or system quirk, explain why an experiment behaved unexpectedly, or summarize lessons so future sessions avoid repeating work (even when the user never says "wiki"), and whenever the user explicitly mentions the wiki. Decides whether a finding belongs in the wiki rather than repository docs or one-off code explanations, then writes, links and commits the page.
 ---
 
 # Wiki
