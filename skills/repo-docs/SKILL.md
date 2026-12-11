@@ -1,13 +1,12 @@
 ---
 name: repo-docs
-description: Use when writing, reorganizing or auditing a repository's README.md, docs/ tree, architecture documentation or GitHub Markdown diagrams. Covers README structure, Diátaxis layout, solution-focused architecture docs and light/dark SVG diagrams. Pair with write-well for writing and revising prose.
+description: Use when writing, reorganizing or auditing a repository's README.md, docs/ tree, architecture documentation or GitHub Markdown diagrams. Covers README structure, Diátaxis layout, solution-focused architecture docs and light/dark SVG diagrams.
 ---
 
 # Repository documentation
 
 Write documentation for a reader who was not part of the work. Keep it short,
-easy to scan and accurate against the code. Pair this skill with `write-well`
-when writing or revising prose.
+concrete, easy to scan and accurate against the code.
 
 ## READMEs
 
@@ -22,9 +21,9 @@ A README is the front door to the repository:
    duplicating them here.
 
 Keep a root `LICENSE` file (GitHub shows it in the sidebar) and skip a redundant
-`## License` section unless a special notice, such as a Fan Content Policy, is
-required. Leave out status banners, roadmap promises and features that do not
-exist yet.
+`## License` section unless a special notice, such as a third-party attribution
+or trademark notice, is required. Leave out status banners, roadmap promises and
+features that do not exist yet.
 
 ## Repository structure (Diátaxis)
 

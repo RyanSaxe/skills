@@ -83,7 +83,7 @@ class RunnerConfig(BaseModel):
     turn_timeout_s: int = 90
     max_turns: int = 4
     workspace_dir: Path
-    vault_dir: Path | None = None
+    wiki_dir: Path | None = None
     xdg_config_dir: Path
     extra_write_dirs: list[Path] = Field(default_factory=list)
     extra_path_dirs: list[Path] = Field(default_factory=list)
@@ -92,7 +92,7 @@ class RunnerConfig(BaseModel):
 
 def build_isolated_env(
     *,
-    vault_dir: Path | None = None,
+    wiki_dir: Path | None = None,
     extra_path_dirs: Sequence[Path] = (),
     extra_env: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
@@ -101,8 +101,8 @@ def build_isolated_env(
         for key, val in os.environ.items()
         if key not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CLAUDECODE", "VAULT_DIR", "WIKI_DIR"}
     }
-    if vault_dir is not None:
-        env["VAULT_DIR"] = str(vault_dir)
+    if wiki_dir is not None:
+        env["WIKI_DIR"] = str(wiki_dir)
     if extra_path_dirs:
         prefix = os.pathsep.join(str(path) for path in extra_path_dirs)
         existing = env.get("PATH", "")
@@ -327,7 +327,7 @@ def _maybe_wrap_seatbelt(config: RunnerConfig, cmd: list[str]) -> tuple[list[str
         return (cmd, None)
     write_dirs = [
         config.workspace_dir,
-        *([config.vault_dir] if config.vault_dir is not None else []),
+        *([config.wiki_dir] if config.wiki_dir is not None else []),
         config.xdg_config_dir,
         *config.extra_write_dirs,
         *_cli_state_write_dirs(config.runner),
@@ -347,7 +347,7 @@ async def run_cli_turn(
 ) -> TurnResult:
     cmd, profile_path = _maybe_wrap_seatbelt(config, build_cli_command(config, prompt))
     env = build_isolated_env(
-        vault_dir=config.vault_dir,
+        wiki_dir=config.wiki_dir,
         extra_path_dirs=config.extra_path_dirs,
         extra_env=config.extra_env,
     )

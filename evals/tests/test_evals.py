@@ -63,18 +63,18 @@ if TYPE_CHECKING:
 
 def _sample_config(tmp_path: Path, runner: RunnerName = "claude") -> RunnerConfig:
     ws = tmp_path / "ws"
-    vault = tmp_path / "vault"
+    wiki = tmp_path / "wiki"
     cfg = tmp_path / "cfg"
-    for directory in (ws, vault, cfg):
+    for directory in (ws, wiki, cfg):
         directory.mkdir(parents=True, exist_ok=True)
-    return RunnerConfig(runner=runner, workspace_dir=ws, vault_dir=vault, xdg_config_dir=cfg)
+    return RunnerConfig(runner=runner, workspace_dir=ws, wiki_dir=wiki, xdg_config_dir=cfg)
 
 
 def _behavioral_context(tmp_path: Path) -> BehavioralContext:
     ctx = BehavioralContext(
         tmp_root=tmp_path,
         workspace_dir=tmp_path / "workspace",
-        vault_dir=tmp_path / "vault",
+        wiki_dir=tmp_path / "wiki-repo" / "wiki",
         xdg_config_dir=tmp_path / "xdg-config",
     )
     ctx.workspace_dir.mkdir(parents=True, exist_ok=True)
@@ -302,19 +302,19 @@ def test_wiki_behavioral_checks_detect_missing_and_valid_outputs(tmp_path: Path)
     assert by_name["topic_page_created"] is False
     assert by_name["notes_untouched"] is True
 
-    assert ctx.vault_dir is not None
-    page = ctx.vault_dir / "wiki" / "tools" / "sqlite-wal-nfs.md"
+    assert ctx.wiki_dir is not None
+    page = ctx.wiki_dir / "tools" / "sqlite-wal-nfs.md"
     page.parent.mkdir(parents=True, exist_ok=True)
     page.write_text(
         "---\nupdated: 2026-12-11\nsources:\n  - https://www.sqlite.org/wal.html#noshm\n---\n\n"
         "# SQLite WAL corrupts over NFS\n\nWAL relies on mmap shared memory.\n",
         encoding="utf-8",
     )
-    (ctx.vault_dir / "wiki" / "index.md").write_text(
+    (ctx.wiki_dir / "index.md").write_text(
         "# Wiki index\n\n- [[sqlite-wal-nfs]] Why SQLite WAL corrupts over NFS\n",
         encoding="utf-8",
     )
-    (ctx.vault_dir / "wiki" / "log.md").write_text(
+    (ctx.wiki_dir / "log.md").write_text(
         "# Wiki log\n\n- 2026-12-11 [[sqlite-wal-nfs]] Documented SQLite WAL over NFS\n",
         encoding="utf-8",
     )
@@ -322,7 +322,7 @@ def test_wiki_behavioral_checks_detect_missing_and_valid_outputs(tmp_path: Path)
     passed_checks, _ = check_wiki_behavior(ctx)
     assert all(item.passed for item in passed_checks)
 
-    (ctx.vault_dir / "notes" / "personal-scratch.md").write_text("tampered\n", encoding="utf-8")
+    (ctx.wiki_dir.parent / "notes" / "personal-scratch.md").write_text("tampered\n", encoding="utf-8")
     tampered_checks, _ = check_wiki_behavior(ctx)
     assert {item.name: item.passed for item in tampered_checks}["notes_untouched"] is False
 
@@ -332,7 +332,7 @@ def test_wiki_bootstrap_behavioral_checks_verify_first_time_setup(tmp_path: Path
     scenario = load_behavioral_scenarios(scenario_filter="wiki-behavior-bootstrap")[0]
     setup_behavioral_workspace(scenario, ctx)
 
-    assert ctx.vault_dir is None
+    assert ctx.wiki_dir is None
     wiki_dir = tmp_path / "wiki-home" / "wiki"
     assert ctx.extra_env["WIKI_DIR"] == str(wiki_dir)
     assert not wiki_dir.exists()
@@ -443,7 +443,7 @@ def test_verify_and_ship_behavioral_checks_isolate_in_scope_fixes_and_gh_order(t
         "def apply_discount(cents: int, percent: int) -> int:\n    return cents - (cents * percent // 100)\n",
         encoding="utf-8",
     )
-    artifact = ship_ctx.workspace_dir / "agent-notes" / "review.md"
+    artifact = ship_ctx.workspace_dir / "review-output" / "review.md"
     artifact.parent.mkdir(parents=True, exist_ok=True)
     artifact.write_text("# Merge readiness verdict\n\nReady to merge.\n", encoding="utf-8")
 

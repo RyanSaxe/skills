@@ -263,7 +263,7 @@ print("ok")
 class BehavioralContext(BaseModel):
     tmp_root: Path
     workspace_dir: Path
-    vault_dir: Path | None = None
+    wiki_dir: Path | None = None
     xdg_config_dir: Path
     extra_write_dirs: list[Path] = Field(default_factory=list)
     extra_path_dirs: list[Path] = Field(default_factory=list)
@@ -300,20 +300,21 @@ def setup_wiki_fixture(ctx: BehavioralContext) -> None:
     (ctx.workspace_dir / "investigation.md").write_text(INVESTIGATION_DOC, encoding="utf-8")
     _commit_all(ctx.workspace_dir, "chore: add investigation notes")
 
-    if ctx.vault_dir is None:
-        ctx.vault_dir = ctx.tmp_root / "vault"
-    ctx.vault_dir.mkdir(parents=True, exist_ok=True)
-    init_git_repo(ctx.vault_dir)
-    (ctx.vault_dir / "wiki").mkdir(parents=True, exist_ok=True)
-    (ctx.vault_dir / "notes").mkdir(parents=True, exist_ok=True)
-    (ctx.vault_dir / "wiki" / "index.md").write_text(WIKI_INDEX_INITIAL, encoding="utf-8")
-    (ctx.vault_dir / "wiki" / "log.md").write_text(WIKI_LOG_INITIAL, encoding="utf-8")
-    (ctx.vault_dir / "notes" / "personal-scratch.md").write_text(WIKI_NOTES_SENTINEL, encoding="utf-8")
-    _commit_all(ctx.vault_dir, "chore: seed vault")
+    wiki_repo = ctx.tmp_root / "wiki-repo"
+    wiki_repo.mkdir(parents=True, exist_ok=True)
+    init_git_repo(wiki_repo)
+    wiki_dir = wiki_repo / "wiki"
+    wiki_dir.mkdir(parents=True, exist_ok=True)
+    (wiki_repo / "notes").mkdir(parents=True, exist_ok=True)
+    (wiki_dir / "index.md").write_text(WIKI_INDEX_INITIAL, encoding="utf-8")
+    (wiki_dir / "log.md").write_text(WIKI_LOG_INITIAL, encoding="utf-8")
+    (wiki_repo / "notes" / "personal-scratch.md").write_text(WIKI_NOTES_SENTINEL, encoding="utf-8")
+    _commit_all(wiki_repo, "chore: seed wiki repository")
 
-    vault_origin = ctx.tmp_root / "vault-origin.git"
-    _create_bare_origin(ctx.vault_dir, vault_origin)
-    ctx.extra_write_dirs.append(vault_origin)
+    wiki_origin = ctx.tmp_root / "wiki-origin.git"
+    _create_bare_origin(wiki_repo, wiki_origin)
+    ctx.wiki_dir = wiki_dir
+    ctx.extra_write_dirs.extend([wiki_repo, wiki_origin])
 
 
 def setup_wiki_bootstrap_fixture(ctx: BehavioralContext) -> None:
@@ -322,9 +323,9 @@ def setup_wiki_bootstrap_fixture(ctx: BehavioralContext) -> None:
     _commit_all(ctx.workspace_dir, "chore: add investigation notes")
 
     # Point WIKI_DIR at a non-existent folder inside an allowed parent directory so the skill must bootstrap it.
-    ctx.vault_dir = None
     wiki_home = ctx.tmp_root / "wiki-home"
     wiki_home.mkdir(parents=True, exist_ok=True)
+    ctx.wiki_dir = None
     ctx.extra_write_dirs.append(wiki_home)
     ctx.extra_env.update(
         {

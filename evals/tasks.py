@@ -40,8 +40,7 @@ def _write_workspace_files(workspace_dir: Path, files: dict[str, str]) -> None:
         dest.write_text(content, encoding="utf-8")
 
 
-def _seed_isolated_vault(vault_dir: Path) -> None:
-    wiki_dir = vault_dir / "wiki"
+def _seed_isolated_wiki(wiki_dir: Path) -> None:
     wiki_dir.mkdir(parents=True, exist_ok=True)
     (wiki_dir / "index.md").write_text("# Wiki index\n", encoding="utf-8")
     (wiki_dir / "log.md").write_text("# Wiki log\n", encoding="utf-8")
@@ -66,7 +65,7 @@ def skill_trigger_solver(
         with tempfile.TemporaryDirectory(prefix="skills-eval-") as raw_tmp:
             tmp_root = Path(raw_tmp)
             workspace_dir = tmp_root / "workspace"
-            vault_dir = tmp_root / "vault"
+            wiki_dir = tmp_root / "wiki"
             xdg_config_dir = tmp_root / "xdg-config"
             workspace_dir.mkdir(parents=True, exist_ok=True)
             xdg_config_dir.mkdir(parents=True, exist_ok=True)
@@ -74,7 +73,7 @@ def skill_trigger_solver(
             init_git_repo(workspace_dir)
             install_skills_in_workspace(workspace_dir, catalog)
             _write_workspace_files(workspace_dir, scenario.workspace_files)
-            _seed_isolated_vault(vault_dir)
+            _seed_isolated_wiki(wiki_dir)
 
             config = RunnerConfig(
                 runner=runner,
@@ -84,7 +83,7 @@ def skill_trigger_solver(
                 turn_timeout_s=turn_timeout_s,
                 max_turns=max_turns,
                 workspace_dir=workspace_dir,
-                vault_dir=vault_dir,
+                wiki_dir=wiki_dir,
                 xdg_config_dir=xdg_config_dir,
             )
             turn = await run_cli_turn(config, scenario.prompt, known_skills=catalog.keys())
@@ -145,7 +144,7 @@ def skill_behavior_solver(
             ctx = BehavioralContext(
                 tmp_root=tmp_root,
                 workspace_dir=tmp_root / "workspace",
-                vault_dir=tmp_root / "vault",
+                wiki_dir=tmp_root / "wiki-repo" / "wiki",
                 xdg_config_dir=tmp_root / "xdg-config",
             )
             ctx.workspace_dir.mkdir(parents=True, exist_ok=True)
@@ -162,7 +161,7 @@ def skill_behavior_solver(
                 turn_timeout_s=turn_timeout_s or scenario.turn_timeout_s,
                 max_turns=max_turns or scenario.max_turns,
                 workspace_dir=ctx.workspace_dir,
-                vault_dir=ctx.vault_dir,
+                wiki_dir=ctx.wiki_dir,
                 xdg_config_dir=ctx.xdg_config_dir,
                 extra_write_dirs=ctx.extra_write_dirs,
                 extra_path_dirs=ctx.extra_path_dirs,

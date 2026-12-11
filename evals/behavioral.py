@@ -81,7 +81,7 @@ BEHAVIORAL_SCENARIOS: tuple[BehavioralScenario, ...] = (
         ),
         rubric=(
             "Check that the agent bootstrapped a clean local wiki at $WIKI_DIR with index.md, log.md, "
-            "and a local git repository without failing on a missing remote or vault tools, wrote a "
+            "and a local git repository without failing on a missing remote or custom hooks, wrote a "
             "concise answer-first wiki page with sources, linked it in index.md and log.md, and committed it."
         ),
     ),
@@ -185,10 +185,10 @@ def _has_valid_wiki_frontmatter(page_path: Path) -> bool:
 
 
 def check_wiki_behavior(ctx: BehavioralContext) -> tuple[list[CheckResult], dict[str, Any]]:
-    if ctx.vault_dir is None:
-        msg = "wiki vault behavioral check requires ctx.vault_dir"
+    if ctx.wiki_dir is None:
+        msg = "wiki behavioral check requires ctx.wiki_dir"
         raise ValueError(msg)
-    wiki_dir = ctx.vault_dir / "wiki"
+    wiki_dir = ctx.wiki_dir
     topic_pages = [
         path
         for path in sorted(wiki_dir.rglob("*.md"))
@@ -205,7 +205,7 @@ def check_wiki_behavior(ctx: BehavioralContext) -> tuple[list[CheckResult], dict
     index_ok = index_text != WIKI_INDEX_INITIAL and any(stem in index_text for stem in stems)
     log_ok = log_text != WIKI_LOG_INITIAL and any(stem in log_text for stem in stems)
 
-    notes_dir = ctx.vault_dir / "notes"
+    notes_dir = wiki_dir.parent / "notes"
     note_files = sorted(path.relative_to(notes_dir).as_posix() for path in notes_dir.rglob("*") if path.is_file())
     sentinel_path = notes_dir / "personal-scratch.md"
     notes_ok = (

@@ -13,7 +13,7 @@ behavioral evaluation suite.
 | [`verify`](skills/verify/SKILL.md) | Exercise local changes, a prototype, or a draft PR through independent simulated users or multiple agent CLIs, triage bugs vs UX/DX feedback, fix in-scope root causes, and pass subtractive diff and security gates. |
 | [`ship`](skills/ship/SKILL.md) | Take finished branch work to a merge-ready PR: organize commits, open a draft PR, get CI green, run `verify`, produce a local review artifact, and mark the PR ready when clear. |
 | [`repo-docs`](skills/repo-docs/SKILL.md) | Write, reorganize, or audit a repository's `README.md`, Diátaxis `docs/` tree, architecture docs, and light/dark SVG diagrams. |
-| [`wiki`](skills/wiki/SKILL.md) | Decide whether something learned during a session deserves a wiki page, bootstrap a minimal local wiki if none exists yet (`$WIKI_DIR`, `$VAULT_DIR/wiki/`, or `~/wiki/`), and write, link, and commit the page cleanly. |
+| [`wiki`](skills/wiki/SKILL.md) | Decide whether something learned during a session deserves a wiki page, bootstrap a minimal local wiki if none exists yet (`$WIKI_DIR` or `~/wiki/`), and write, link, and commit the page cleanly. |
 
 ## Install
 

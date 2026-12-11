@@ -28,10 +28,11 @@ Inspect AI tasks while keeping every run hermetically isolated from the host:
   skills or configs. Skills are installed into `.claude/skills/`,
   `.agents/skills/`, and `.github/skills/`.
 - **Environment and sandbox isolation:** runs strip `GIT_DIR`, `GIT_WORK_TREE`,
-  `GIT_INDEX_FILE`, and `CLAUDECODE`, redirect `VAULT_DIR` into the temporary
-  directory, prepend temporary stub binaries (such as fake `gh`) only for that
-  run, and wrap execution in a macOS Seatbelt profile that denies writes outside
-  the temporary workspace and CLI state paths.
+  `GIT_INDEX_FILE`, `CLAUDECODE`, `VAULT_DIR`, and `WIKI_DIR`, redirect
+  `WIKI_DIR` into the temporary directory, prepend temporary stub binaries (such
+  as fake `gh`) only for that run, and wrap execution in a macOS Seatbelt
+  profile that denies writes outside the temporary workspace and CLI state
+  paths.
 - **Trigger boundary discipline:** every skill needs positive scenarios
   (including natural implicit prompts that omit the skill's name) and negative
   near-miss scenarios that verify sharp boundaries between sibling skills.

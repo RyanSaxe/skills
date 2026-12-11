@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Capture durable knowledge in the linked Markdown wiki ($WIKI_DIR, $VAULT_DIR/wiki/, or a new local ~/wiki/ on first use) whenever you finish a research spike, compare approaches, uncover a surprising tool or system quirk, explain why an experiment behaved unexpectedly, or summarize lessons so future sessions avoid repeating work (even when the user never says "wiki"), and whenever the user explicitly mentions the wiki. Decides whether a finding belongs in the wiki rather than repository docs or one-off code explanations, sets up a minimal local wiki if none exists yet, and writes, links and commits the page.
+description: Capture durable knowledge in a linked Markdown wiki ($WIKI_DIR or a new local ~/wiki/ on first use) whenever you finish a research spike, compare approaches, uncover a surprising tool or system quirk, explain why an experiment behaved unexpectedly, or summarize lessons so future sessions avoid repeating work (even when the user never says "wiki"), and whenever the user explicitly mentions the wiki. Decides whether a finding belongs in the wiki rather than repository docs or one-off code explanations, sets up a minimal local wiki if none exists yet, and writes, links and commits the page.
 ---
 
 # Wiki
@@ -12,11 +12,11 @@ later sessions can start from it.
 
 Resolve the wiki folder in this order:
 
-1. `$WIKI_DIR` if it is set.
-2. `$VAULT_DIR/wiki/` if `$VAULT_DIR` is set.
-3. `~/wiki/` otherwise. When neither environment variable is set and `~/wiki/`
-   does not exist yet, ask the user once where they want their wiki to live
-   (defaulting to `~/wiki/` if you cannot ask).
+1. `$WIKI_DIR` if it is set, or a wiki path specified in the user's or
+   repository's instructions.
+2. `~/wiki/` otherwise. When no wiki path is configured and `~/wiki/` does not
+   exist yet, ask the user once where they want their wiki to live (defaulting
+   to `~/wiki/` if you cannot ask).
 
 If the chosen folder does not exist yet, or has no `index.md`, set up a minimal
 local wiki before writing your first page:
@@ -35,10 +35,10 @@ mkdir -p "$WIKI_ROOT"
   `WIKI_DIR` (or add a git remote later) if they want to sync it across
   machines.
 
-When the wiki lives inside a vault (`$VAULT_DIR/wiki/`), the user's own notes
-may sit beside it in `$VAULT_DIR/notes/` (and on a computer with a private
-space, `$VAULT_DIR/private/notes/`). Read them when they help, and never change
-them.
+If the wiki sits inside a larger repository (for example, alongside personal
+notes or a separate private wiki), read that repository's local instructions
+first, leave non-wiki folders untouched, and never link from a shared or public
+wiki into a private one.
 
 ## Decide whether it deserves a page
 
@@ -68,8 +68,8 @@ rewrite it rather than adding an update section.
 - Give each page one topic and a file name that's unique in the wiki and makes
   sense alone, such as `ppo-reward-hacking.md`, because a link is the file name
   without its folder. Put it in a folder for its subject, such as `ml/rl/` or
-  `tools/rex/`, so the next project in that field finds it. Use a project
-  folder, such as `projects/jace/`, only for what is about that one project,
+  `tools/sqlite/`, so the next project in that field finds it. Use a project
+  folder, such as `projects/billing/`, only for what is about that one project,
   such as which experiments it ran and what they showed.
 - Start with front matter that has `updated: YYYY-MM-DD` and `sources:`, a list
   of the links you used. Then give the page a title that states the answer, and
@@ -82,43 +82,19 @@ rewrite it rather than adding an update section.
 
 ## Commit it
 
-Work inside the git repository that owns the wiki (either `$VAULT_DIR` or the
-wiki folder itself).
+Work inside the git repository that owns the wiki (either the wiki folder itself
+or its enclosing repository).
 
-If the repository has a `.rumdl.toml`, format each page you changed with the
-command its check expects:
-
-```sh
-uvx rumdl@0.3.2 fmt --config .rumdl.toml wiki/ml/rl/ppo-reward-hacking.md
-```
-
-`.rumdl.toml` wraps prose at 80 columns and enforces Markdown lint rules;
-passing `--config` ensures it is found even inside a nested repository such as
-`private/`.
-
-Stage and commit only the wiki paths you changed (such as `<page>`, `index.md`,
-and `log.md`, prefixed with `wiki/` when the repository root is `$VAULT_DIR`),
-never the user's notes:
+If the repository configures a Markdown formatter, linter, or validation hook,
+run it on the pages you changed and fix anything it reports. Stage and commit
+only the wiki files you changed (such as the topic page, `index.md`, and
+`log.md`), never sibling notes or unrelated files:
 
 ```sh
-git -C "$WIKI_REPO" add <page> index.md log.md
+git -C "$WIKI_REPO" add <page> <index.md> <log.md>
 git -C "$WIKI_REPO" commit -m "Explain why PPO exploited the reward"
 ```
 
-If the repository has a commit hook or `bin/check.py` (which checks for
-duplicate page names, broken links, or missing `index.md` entries), fix anything
-it reports and commit again. Push only when the repository already has a
-configured git remote (`git -C "$WIKI_REPO" remote`):
-
-```sh
-git -C "$WIKI_REPO" push
-```
-
-## The private wiki
-
-A computer may also have `$VAULT_DIR/private/wiki/`, which has its own git
-repository and is never pushed. On such a computer, put a page in the shared
-wiki only when every fact on it comes from a public source you cite, and
-everything else in the private one. Commit private pages there, without pushing.
-Never link from the shared wiki into the private one, because the link would
-publish the private page's name.
+Push only when the repository already has a configured git remote
+(`git -C "$WIKI_REPO" remote`) and is meant to be shared. Never push a
+local-only or private wiki.
