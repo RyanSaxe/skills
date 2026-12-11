@@ -27,7 +27,7 @@ want to know it. Good pages explain something:
 - a decision and the reasons that would change it
 
 Leave out what belongs elsewhere: lists of commands or projects, session logs
-and task status, which go in the repository's `agent-notes/`, facts about one
+and scratch task status (keep those in local scratch notes), facts about one
 repository, which go in its docs, and anything about how to work with the user,
 which is memory. Never write credentials, other people's personal details or
 quotes from a conversation.

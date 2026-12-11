@@ -57,8 +57,8 @@ Confirm draft PR CI is green again after any commits landed during verification.
 If a dedicated `review-artifact` skill is available, use it to produce the
 artifact. Otherwise, render a local review artifact in an available local
 browser viewer, falling back to a self-contained local HTML or Markdown file in
-an untracked path (such as `agent-notes/`) so private and work code never leaves
-localhost. Include:
+a gitignored directory or OS temp path (such as `$TMPDIR`) so private and work
+code never leaves localhost and never dirties the repository. Include:
 
 - **Merge readiness verdict:** a clear top-of-page verdict stating whether the
   PR is ready to merge or needs human attention.
