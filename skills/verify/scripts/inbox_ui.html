@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Verify Inbox</title>
-<link rel="icon" href="data:," />
+<link id="favicon" rel="icon" href="data:," />
 <script>
   try {
     const saved = localStorage.getItem("verify-inbox-theme");
@@ -14,174 +14,192 @@
 <style>
   :root {
     color-scheme: light dark;
-    --paper: light-dark(#e8ede1, #161d18);
-    --sheet: light-dark(#f7f9f3, #1f2721);
-    --well: light-dark(#dde4d4, #111712);
-    --graphite: light-dark(#22281f, #dde4d5);
-    --pencil: light-dark(#56604d, #97a48e);
-    --rule: light-dark(#c3cdb6, #33403a);
-    --ink: light-dark(#2b4170, #a8b9ee);
-    --ochre: light-dark(#875812, #d6a55a);
-    --ink-wash: color-mix(in oklab, var(--ink) 11%, transparent);
-    --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
-    --sans: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
-    --inset: 24px;
+    --ground: light-dark(#eff0f2, #1b1e23);
+    --sheet: light-dark(#fcfcfb, #202329);
+    --lift: light-dark(#ffffff, #2a2f36);
+    --ink: light-dark(#14171c, #eceef1);
+    --quiet: light-dark(#565d68, #9ca4af);
+    --rule: light-dark(#d5d8dd, #3a4048);
+    --hover: light-dark(#eceef1, #323840);
+    --signal: #ffd400;
+    --evidence: light-dark(#292d34, #16191e);
+    --evidence-ink: #e5e9ef;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --inset: 16px;
+    --rail: clamp(248px, 27vw, 288px);
+    --gutter: clamp(28px, 4vw, 64px);
   }
   :root[data-theme="light"] { color-scheme: light; }
   :root[data-theme="dark"] { color-scheme: dark; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html { background: var(--paper); }
-  body { margin: 0; color: var(--graphite); font: 16px/1.55 var(--serif); -webkit-font-smoothing: antialiased; }
-  .page { max-width: 44rem; margin: 0 auto; padding: 36px 32px 128px; }
+  body { margin: 0; color: var(--ink); background: var(--sheet); font: 15px/23px var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, p, ol { margin: 0; padding: 0; list-style: none; }
+  button, input { font: inherit; color: inherit; }
+  button:enabled { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  button { font: inherit; color: inherit; }
-  button:disabled { cursor: default; opacity: 0.55; }
-  code { font: 0.875em var(--mono); background: var(--well); padding: 1px 4px; border-radius: 3px; }
-  .ask-title code, .entry-title code { background: none; padding: 0; }
-  kbd {
-    display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: 0 4px;
-    font: 600 12px/1 var(--sans); color: var(--pencil); background: var(--paper);
-    border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 3px;
-  }
+  code { font: 0.9em var(--mono); }
+  .id, .key, .mark { font: 600 13px/20px var(--mono); letter-spacing: 0; }
+  .key { display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--quiet); border: 1px solid var(--rule); border-radius: 4px; }
+  .key.is-small { width: 20px; height: 20px; font-size: 12px; }
+  .key:empty { border-color: transparent; }
 
-  .chrome { padding-bottom: 18px; margin-bottom: 26px; border-bottom: 1px solid var(--rule); }
-  .chrome-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
-  h1 { margin: 0; font: 700 18px/1.3 var(--serif); }
-  .loop { margin: 6px 0 0; font: 15px/1.45 var(--sans); }
-  .loop.is-stale { color: var(--pencil); }
-  .loop-note { margin: 2px 0 0; font: 14px/1.45 var(--sans); color: var(--pencil); }
-  .theme { display: inline-flex; gap: 2px; font: 13px/1 var(--sans); }
-  .theme button { padding: 5px 9px; color: var(--pencil); background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
-  .theme button[aria-pressed="true"] { color: var(--graphite); background: var(--sheet); border-color: var(--rule); }
+  .bench { display: flex; flex-direction: column; min-height: 100dvh; }
+  .rail {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 16px var(--inset) 12px;
+    font: 13px/21px var(--sans); font-variant-numeric: tabular-nums; background: var(--ground); border-bottom: 1px solid var(--rule);
+  }
+  .rail > * { flex: 0 0 100%; min-width: 0; }
+  .rail .run-title { flex: 1 1 10rem; order: -2; font: 650 16px/22px var(--sans); letter-spacing: -0.015em; overflow-wrap: anywhere; }
+  .rail .theme { display: inline-flex; flex: none; gap: 2px; order: -1; }
+  .theme button { padding: 4px 8px; color: var(--quiet); background: none; border: 1px solid transparent; border-radius: 4px; }
+  .theme button[aria-pressed="true"] { color: var(--ink); background: var(--sheet); border-color: var(--rule); }
+  .status { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .mark, .status-note, .count { font-weight: 400; color: var(--quiet); }
+  .pips { display: inline-flex; gap: 4px; }
+  .pips:empty { display: none; }
+  .pip { width: 7px; height: 7px; border: 1.5px solid var(--ink); border-radius: 50%; }
+  .pip.is-on { background: var(--ink); }
+  .pip.is-off { border-color: var(--quiet); }
 
-  .lead { margin: 0 0 12px; font: 15px/1.5 var(--sans); color: var(--pencil); }
-  .notice { margin: 8px 0 22px; }
-  .notice-head { margin: 0; font: 700 21px/1.3 var(--serif); }
-  .notice-body { margin: 6px 0 0; max-width: 34rem; font: 15px/1.5 var(--sans); color: var(--pencil); text-wrap: pretty; }
+  .docket-toggle {
+    display: flex; align-items: center; min-height: 44px; margin: 12px 0 -12px; padding: 0;
+    font-weight: 600; text-align: left; background: none; border: 0; border-top: 1px solid var(--rule);
+  }
+  .chevron { width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+  [aria-expanded="true"] .chevron { margin-top: 4px; rotate: -135deg; }
+  .group-head { display: flex; align-items: center; gap: 6px; min-height: 20px; margin: 28px 0 6px; font: 600 13px/18px var(--sans); }
+  .group-head .key:first-of-type { margin-left: auto; }
+  .entry {
+    display: grid; grid-template-columns: 12px minmax(3ch, auto) minmax(0, 1fr); gap: 0 8px; width: calc(100% + 16px); margin: 0 -8px; padding: 8px;
+    font: 500 14px/20px var(--sans); text-align: left; background: none; border: 0; border-radius: 7px;
+  }
+  .entry:hover { background: var(--hover); }
+  .entry[aria-current] { background: var(--lift); }
+  .entry[aria-current] .entry-title { font-weight: 650; }
+  .entry.is-open[aria-current] .mark { justify-self: center; width: 4px; height: 18px; margin-top: 1px; background: var(--signal); border-radius: 2px; }
+  .entry-title, .choice .label { overflow-wrap: anywhere; }
+  .entry-answer { grid-column: 3; font: 400 13px/18px var(--sans); color: var(--quiet); overflow-wrap: anywhere; }
 
-  .ask { margin: 0 calc(-1px - var(--inset)); padding: 20px var(--inset) 18px; border: 1px solid transparent; border-radius: 6px; }
-  .ask + .ask { margin-top: 6px; }
-  .ask.is-active {
-    background: var(--sheet); border-color: var(--rule);
-    box-shadow: 0 1px 0 var(--rule), 0 14px 30px -22px color-mix(in oklab, var(--graphite) 55%, transparent);
+  .stage { flex: 1; padding: 24px var(--inset) 104px; }
+  .detail { max-width: 680px; }
+  .meta { font: 13px/22px var(--sans); font-variant-numeric: tabular-nums; color: var(--quiet); }
+  .meta .id { color: var(--ink); }
+  .question { margin-top: 6px; font: 650 23px/28px var(--sans); letter-spacing: -0.025em; overflow-wrap: anywhere; text-wrap: balance; }
+  .body { max-width: 62ch; margin-top: 12px; text-wrap: pretty; }
+  .evidence { margin-top: 24px; color: var(--evidence-ink); background: var(--evidence); border-radius: 6px; }
+  .evidence pre { margin: 0; padding: 12px 16px; font: 13px/20px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .evidence pre + pre { border-top: 1px solid color-mix(in srgb, var(--evidence-ink) 12%, transparent); }
+  .outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 20px; font: 13px/18px var(--sans); color: var(--quiet); }
+  .plain { padding: 2px 8px; font: 600 13px/18px var(--sans); color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 4px; }
+  .choices { margin-top: 24px; background: var(--lift); border: 1px solid var(--rule); border-radius: 6px; }
+  .outcome + *, .field + .choices { margin-top: 12px; }
+  .choice {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; width: 100%; min-height: 52px; padding: 8px 16px;
+    font: 500 16px/22px var(--sans); letter-spacing: -0.01em; text-align: left; background: none; border: 0; border-top: 1px solid var(--rule);
   }
-  .ask-title { margin: 0; font: 700 21px/1.3 var(--serif); text-wrap: pretty; }
-  .ask-body { margin: 6px 0 0; max-width: 38rem; text-wrap: pretty; }
-  .ask-note { margin: 10px 0 0; font-style: italic; color: var(--pencil); }
-  .evidence { margin: 14px 0 0; background: var(--well); border-radius: 4px; }
-  .evidence pre { margin: 0; padding: 10px 14px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .evidence pre + pre { border-top: 1px dashed var(--rule); }
-  .opts { display: grid; gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
-  .opt {
-    display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px;
-    font: 16px/1.4 var(--sans); text-align: left; background: transparent;
-    border: 1px solid var(--rule); border-radius: 4px; cursor: pointer;
-  }
-  .opt:not(:disabled):hover { border-color: var(--ink); background: var(--ink-wash); }
-  .opt.is-chosen { color: var(--ink); border-color: var(--ink); background: var(--ink-wash); }
-  .ask:not(.is-active) .opt kbd { background: none; border-color: transparent; }
-  .is-active .opt kbd { color: var(--ink); border-color: color-mix(in oklab, var(--ink) 40%, var(--rule)); }
-  .opt-label { flex: 1; }
-  .opt-default { font-size: 13px; color: var(--pencil); white-space: nowrap; }
-  .field { display: grid; gap: 4px; margin-top: 14px; }
-  .field input {
-    width: 100%; padding: 8px 10px; font: 15px/1.4 var(--sans); color: var(--graphite);
-    background: var(--paper); border: 1px solid var(--rule); border-radius: 4px;
-  }
-  .field input:focus { outline: 2px solid var(--ink); outline-offset: -1px; }
-  .field small { font: 13px/1.4 var(--sans); color: var(--pencil); }
-  .ask-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-top: 14px; font: 14px/1.4 var(--sans); }
-  .link-btn {
-    padding: 2px 0; color: var(--ink); background: none; border: 0; cursor: pointer;
-    text-decoration: underline 1px color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 3px;
-  }
-  .ask-meta { margin-left: auto; color: var(--pencil); }
-  .kind-bug { color: var(--ochre); }
-  .keys { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 18px 0 0; font: 13px/1.6 var(--sans); color: var(--pencil); }
-  .keys kbd + kbd { margin-left: 3px; }
+  .choice:first-child { border-top: 0; border-top-left-radius: 5px; border-top-right-radius: 5px; }
+  .choice.is-skip { min-height: 44px; font: 400 14px/20px var(--sans); letter-spacing: 0; color: var(--quiet); border-bottom-left-radius: 5px; border-bottom-right-radius: 5px; }
+  .choice:not(:disabled):hover { background: var(--hover); }
+  .is-live .key.is-signal { color: #14171c; background: var(--signal); border-color: var(--signal); }
+  .choice[aria-pressed="true"] .key { color: var(--sheet); background: var(--ink); border-color: var(--ink); }
+  .choice.is-committed { color: var(--sheet); background: var(--ink) !important; }
+  .choice.is-committed :is(.key, .tag) { color: inherit; background: none; border-color: transparent; }
+  .tag { grid-column: 2; font: 400 13px/18px var(--sans); letter-spacing: 0; color: var(--quiet); }
+  .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; margin-top: 12px; }
+  .field label, .field small { font: 13px/18px var(--sans); color: var(--quiet); }
+  .field .key { justify-self: end; }
+  .field.is-note label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .field.is-note .key { position: relative; grid-area: 1 / 2; margin-right: 15px; pointer-events: none; }
+  .field.is-note:focus-within .key { visibility: hidden; }
+  .field input { grid-column: 1 / -1; width: 100%; min-width: 0; padding: 7px 10px; font: 16px/24px var(--sans); background: var(--sheet); border: 1px solid var(--quiet); border-radius: 4px; }
+  .field.is-note input { grid-area: 1 / 1 / 2 / -1; padding: 8px 48px 8px 16px; background: color-mix(in srgb, var(--ground) 40%, var(--sheet)); border-color: var(--rule); border-radius: 6px; }
+  .field input::placeholder { color: var(--quiet); opacity: 1; }
+  .field.has-send input { grid-column: 1; }
+  .field small { grid-column: 1 / -1; visibility: hidden; }
+  .field:focus-within small { visibility: visible; }
+  .send { padding: 8px 14px; font: 550 15px/24px var(--sans); color: var(--sheet); background: var(--ink); border: 0; border-radius: 4px; }
+  .send:disabled, .toast .plain:disabled { opacity: 0.5; }
 
-  .decided { margin-top: 44px; }
-  .decided h2 { margin: 0; padding-bottom: 8px; font: 600 14px/1.4 var(--sans); color: var(--pencil); border-bottom: 1px solid var(--rule); }
-  .entry { border-bottom: 1px solid var(--rule); }
-  .entry summary { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; padding: 10px 0; list-style: none; cursor: pointer; }
-  .entry summary::-webkit-details-marker { display: none; }
-  .entry-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .entry[open] .entry-title { white-space: normal; }
-  .entry summary:hover .entry-title { text-decoration: underline 1px var(--rule); text-underline-offset: 3px; }
-  .entry-answer { grid-column: 1; font: 14px/1.4 var(--sans); color: var(--ink); }
-  .entry-state { grid-column: 2; grid-row: 1 / span 2; align-self: center; font: 13px/1.4 var(--sans); color: var(--pencil); }
-  .entry .ask { margin: 0; padding: 0 0 18px; border: 0; }
-  .entry.just-decided summary { animation: settle 1.6s ease-out; }
-  @keyframes settle { from { background: var(--ink-wash); } to { background: transparent; } }
-
-  .flash {
-    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
-    display: flex; align-items: baseline; gap: 20px; width: max-content; max-width: calc(100% - 32px); padding: 11px 18px;
-    font: 15px/1.4 var(--sans); color: var(--sheet); background: var(--graphite); border-radius: 6px;
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; translate: -50%; display: flex; align-items: center; gap: 16px;
+    width: max-content; max-width: calc(100% - 32px); padding: 10px 14px; font: 14px/20px var(--sans); color: var(--sheet); background: var(--ink); border-radius: 4px;
   }
-  .flash span { flex: 1; }
-  .flash .link-btn { color: var(--sheet); }
+  .toast .plain { color: inherit; display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 3px 4px 3px 8px; border-color: color-mix(in srgb, currentColor 45%, transparent); }
+  .toast .key { color: inherit; border-color: color-mix(in srgb, currentColor 45%, transparent); }
+  .toast :focus-visible { outline-color: var(--sheet); }
 
-  @media (max-width: 560px) {
-    :root { --inset: 14px; }
-    .page { padding: 24px 16px 112px; }
-    .ask-meta { margin-left: 0; flex-basis: 100%; }
-    .entry summary { grid-template-columns: 1fr; }
-    .entry-state { grid-column: 1; grid-row: auto; }
+  @media (max-width: 859.98px) { .docket:not(.is-open) { display: none; } }
+  @media (min-width: 600px) {
+    :root { --inset: 24px; }
+    .question { font-size: 28px; line-height: 33px; }
+    .field input { font-size: 15px; line-height: 23px; }
+    .tag { grid-column: auto; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .entry.just-decided summary { animation: none; }
+  @media (min-width: 860px) {
+    .bench { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+    .rail { flex-direction: column; flex-wrap: nowrap; align-items: stretch; padding: 32px 20px 20px; border-right: 1px solid var(--rule); border-bottom: 0; }
+    .rail > *, .rail .run-title { flex: none; order: 0; }
+    .rail .theme { order: 0; margin: auto auto 0 -8px; padding-top: 24px; }
+    .docket-toggle { display: none; }
+    .stage { padding: 32px var(--gutter) 104px; }
+    .toast { left: calc(var(--rail) + var(--gutter)); max-width: calc(100% - var(--rail) - 2 * var(--gutter)); translate: none; }
   }
 </style>
 </head>
 <body>
-<div class="page">
-  <header class="chrome">
-    <div class="chrome-top">
-      <h1 id="title">Verify Inbox</h1>
-      <div class="theme" role="group" aria-label="Color theme">
-        <button type="button" data-theme-choice="auto">Auto</button>
-        <button type="button" data-theme-choice="light">Light</button>
-        <button type="button" data-theme-choice="dark">Dark</button>
-      </div>
+<div class="bench">
+  <header class="rail">
+    <h1 id="run-title" class="run-title">Verify Inbox</h1>
+    <p class="status"><span id="pips" class="pips" aria-hidden="true"></span><span id="run-head">Connecting to inbox…</span></p>
+    <p id="run-detail" hidden></p>
+    <p id="run-note" class="status-note" hidden></p>
+    <button id="docket-toggle" class="docket-toggle" type="button" aria-expanded="false" aria-controls="docket" hidden>
+      <span id="docket-summary"></span><span class="chevron" aria-hidden="true"></span>
+    </button>
+    <nav id="docket" class="docket" aria-label="Asks"></nav>
+    <div class="theme" role="group" aria-label="Color theme">
+      <button type="button" data-theme-choice="auto">Auto</button>
+      <button type="button" data-theme-choice="light">Light</button>
+      <button type="button" data-theme-choice="dark">Dark</button>
     </div>
-    <p id="loop" class="loop"></p>
-    <p id="loop-note" class="loop-note" hidden></p>
   </header>
-  <main>
-    <div id="lead"></div>
-    <div id="queue"></div>
-    <p id="keys" class="keys" hidden>
-      <span><kbd>1</kbd>–<kbd>9</kbd> choose</span>
-      <span><kbd>s</kbd> skip</span>
-      <span><kbd>n</kbd> add a note</span>
-      <span><kbd>j</kbd><kbd>k</kbd> next or previous</span>
-      <span><kbd>u</kbd> undo</span>
-    </p>
-    <section id="decided" class="decided" aria-labelledby="decided-heading" hidden>
-      <h2 id="decided-heading">Decided</h2>
-      <div id="ledger"></div>
-    </section>
-  </main>
+  <main id="stage" class="stage"></main>
 </div>
-<div id="flash" class="flash" role="status" aria-live="polite" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
 const TOKEN = new URLSearchParams(window.location.search).get("token") || "";
 const THEME_KEY = "verify-inbox-theme";
 const KIND_TEXT = { ux: "Optional UX question", bug: "Unclear behavior" };
+const svgIcon = (fill, edge) =>
+  `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='2' width='12' height='12' rx='2' fill='${fill}' stroke='${edge}' stroke-width='2'/%3E%3C/svg%3E`;
+const ICONS = { signal: svgIcon("%23FFD400", "%2314171C"), neutral: svgIcon("none", "%23808891") };
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const ui = { active: "", expanded: new Set(), noteOpen: new Set(), drafts: new Map(), justDecided: "" };
-let server = null;
+const stacked = window.matchMedia("(max-width: 859.98px)");
+const drafts = new Map();
+let snapshot = null;
 let rawState = "";
 let link = "connecting";
-let readOnly = true;
+let selected = "";
+let pending = false;
 let composing = false;
-let undoTarget = "";
-let flashTimer = 0;
+let undoId = "";
+let toastTimer = 0;
+let stageSignature = "";
+
 const $ = (id) => document.getElementById(id);
+const find = (key) => document.querySelector(`[data-k="${CSS.escape(key)}"]`);
+const items = () => (snapshot && Array.isArray(snapshot.items) ? snapshot.items : []);
+const openItems = () => items().filter((it) => !it.answered);
+const decidedItems = () =>
+  items().filter((it) => it.answered).sort((a, b) => String(b.answered_at || "").localeCompare(String(a.answered_at || "")));
+const optionsOf = (item) => (Array.isArray(item.options) ? item.options : []);
+const isFinished = () => Boolean(snapshot) && snapshot.status === "finished";
+const canMutate = () => link === "live" && !isFinished();
+const draft = (key, fallback) => (drafts.has(key) ? drafts.get(key) : fallback);
+const outcomeText = (item) => !item.skipped ? item.answer || "" : item.answer && item.answer !== "skipped" ? `Skipped, kept “${item.answer}”` : "Skipped";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -195,12 +213,17 @@ function rich(node, text) {
     if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) node.append(el("code", "", part.slice(1, -1)));
     else if (part) node.append(part);
   }
+  return node;
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const items = () => (server && Array.isArray(server.items) ? server.items : []);
-const openItems = () => items().filter((it) => !it.answered);
-const optionsOf = (item) => (Array.isArray(item.options) ? item.options : []);
+function button(className, key, live, onClick, text) {
+  const node = el("button", className, text);
+  node.type = "button";
+  node.dataset.k = key;
+  node.disabled = !live;
+  node.addEventListener("click", onClick);
+  return node;
+}
 
 async function post(body) {
   try {
@@ -216,326 +239,313 @@ async function post(body) {
   }
 }
 
-function failureText(res) {
-  if (res.status === 0) return "Couldn’t reach the inbox server, so nothing was sent.";
-  if (res.status === 403) return "The inbox rejected this page’s token. Open the URL printed in your terminal.";
-  if (res.status === 409) return "Triage already read that answer. Choose another option under Decided to revise it.";
-  return `The inbox refused the change: ${res.error || "HTTP " + res.status}.`;
-}
-
-function flash(text, undoId = "") {
-  const box = $("flash");
+function toast(text, undoFor = "") {
+  const box = $("toast");
   box.replaceChildren(el("span", "", text));
-  undoTarget = undoId;
-  if (undoId) {
-    const button = el("button", "link-btn", "Undo");
-    button.type = "button";
-    button.addEventListener("click", () => undo(undoId));
-    box.append(button);
+  undoId = undoFor;
+  if (undoFor) {
+    const undoButton = button("plain", "undo", canMutate(), () => undo(undoFor), "Undo");
+    undoButton.append(el("kbd", "key is-small", "u"));
+    box.append(undoButton);
   }
   box.hidden = false;
-  clearTimeout(flashTimer);
-  flashTimer = setTimeout(() => { box.hidden = true; undoTarget = ""; }, 8000);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { box.hidden = true; undoId = ""; }, 8000);
 }
 
-function markDecided(id) {
-  ui.justDecided = id;
-  setTimeout(() => { if (ui.justDecided === id) ui.justDecided = ""; }, 1600);
+function reportFailure(res) {
+  pending = false;
+  if (res.status === 0) toast("Couldn’t confirm the reply. Checking the inbox before you retry.");
+  else if (res.status === 403) toast("This link doesn’t match the running inbox. Open the URL printed in your terminal.");
+  else toast(`The inbox refused the change: ${res.error || "HTTP " + res.status}.`);
+  return refresh(true);
 }
 
-async function choose(item, answer, skipped) {
-  if (readOnly) return;
-  const noteKey = `note:${item.id}`;
-  const note = (ui.drafts.has(noteKey) ? ui.drafts.get(noteKey) : item.note || "").trim();
+async function send(item, answer, skipped, rowKey) {
+  if (!canMutate() || pending) return;
+  pending = true;
+  const note = String(draft(`note:${item.id}`, item.note || "")).trim();
   const res = await post({ id: item.id, answer, note, skipped });
-  if (!res.ok) return flash(failureText(res));
-  ui.drafts.delete(noteKey);
-  ui.drafts.delete(`answer:${item.id}`);
-  ui.noteOpen.delete(item.id);
-  const revising = Boolean(item.answered);
-  if (!revising) {
+  if (!res.ok) return reportFailure(res);
+  drafts.delete(`note:${item.id}`);
+  drafts.delete(`answer:${item.id}`);
+  const row = find(rowKey);
+  if (row && !reduceMotion.matches) {
+    row.classList.add("is-committed");
+    row.querySelector(".key")?.replaceChildren("✓");
+    await new Promise((resolve) => setTimeout(resolve, 160));
+  }
+  if (!item.answered) {
     const open = openItems();
     const index = open.findIndex((it) => it.id === item.id);
-    ui.active = (open[index + 1] || open[index - 1] || { id: "" }).id;
+    selected = (open[index + 1] || open[index - 1] || { id: "" }).id;
   }
-  markDecided(item.id);
+  pending = false;
   const kept = item.default ? `, keeping “${item.default}”` : "";
-  if (skipped) flash(`Skipped ${item.id}${kept}.`, item.id);
-  else if (revising) flash(`Changed ${item.id} to “${answer}”.`);
-  else flash(`Sent “${answer}” for ${item.id}.`, item.id);
+  if (skipped) toast(`Skipped ${item.id}${kept}.`, item.answered ? "" : item.id);
+  else if (item.answered) toast(`Revised ${item.id} to “${answer}”.`);
+  else toast(`Sent “${answer}” for ${item.id}.`, item.id);
   await refresh(true);
 }
 
 async function saveNote(item, note) {
+  if (!canMutate() || pending) return;
+  pending = true;
   const res = await post({ id: item.id, answer: item.answer, note, skipped: Boolean(item.skipped) });
-  if (!res.ok) return flash(failureText(res));
-  ui.drafts.delete(`note:${item.id}`);
-  ui.noteOpen.delete(item.id);
-  flash(note ? `Saved your note on ${item.id}.` : `Removed your note on ${item.id}.`);
+  if (!res.ok) return reportFailure(res);
+  pending = false;
+  drafts.delete(`note:${item.id}`);
+  toast(note ? `Saved your note on ${item.id}.` : `Removed your note on ${item.id}.`);
   await refresh(true);
 }
 
 async function undo(id) {
+  if (!canMutate() || pending) return;
+  pending = true;
   const res = await post({ id, undo: true });
-  if (!res.ok) return flash(failureText(res));
-  ui.active = id;
-  ui.expanded.delete(id);
-  flash(`Reopened ${id}.`);
+  if (!res.ok && res.status !== 409) return reportFailure(res);
+  pending = false;
+  selected = id;
+  toast(res.ok ? `Reopened ${id}.` : "Triage already read this answer. Send a new answer to revise it.");
   await refresh(true);
 }
 
-function openNote(item) {
-  const key = optionsOf(item).length ? `note:${item.id}` : `answer:${item.id}`;
-  ui.noteOpen.add(item.id);
+function setDocketOpen(open) {
+  $("docket").classList.toggle("is-open", open);
+  $("docket-toggle").setAttribute("aria-expanded", String(open));
+}
+
+function select(id, fromDocket = false) {
+  selected = id;
+  setDocketOpen(false);
   render();
-  document.querySelector(`[data-k="${CSS.escape(key)}"]`)?.focus();
+  if (fromDocket && stacked.matches) $("stage").querySelector(".question")?.focus();
+  else find(`entry:${id}`)?.scrollIntoView({ block: "nearest" });
 }
 
-function setActive(id, scroll = false) {
-  if (!id || ui.active === id || readOnly) return;
-  ui.active = id;
-  for (const node of $("queue").querySelectorAll(".ask")) node.classList.toggle("is-active", node.dataset.id === id);
-  if (scroll) {
-    $("queue").querySelector(".is-active")?.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
+function runStatus() {
+  const round = (snapshot && snapshot.round) || 1;
+  const open = openItems().length;
+  const lit = Math.min(round, 5);
+  const tally = open ? `${open} unanswered` : "Every question answered";
+  if (isFinished()) return { head: `Finished after round ${round}`, detail: tally, pips: Array(lit).fill("is-on") };
+  if (link === "connecting") return { head: "Connecting to inbox…", detail: "", pips: [] };
+  if (link === "forbidden") return { head: "This link doesn’t match the running inbox.", detail: "Open the URL printed in your terminal.", pips: [] };
+  if (link === "lost") return { head: "Disconnected · Reconnecting…", detail: "", pips: ["is-off"] };
+  return { head: `Round ${round}`, detail: snapshot.stage || "", pips: [...Array(lit - 1).fill("is-on"), ""] };
+}
+
+function emptyState() {
+  if (!snapshot) return runStatus();
+  if (isFinished()) return { head: "Verification finished.", detail: runStatus().detail + "." };
+  return { head: "Nothing needs you right now.", detail: "Verification keeps running." };
+}
+
+function setLine(id, text) {
+  $(id).textContent = text || "";
+  $(id).hidden = !text;
+}
+
+function renderRun() {
+  const status = runStatus();
+  const title = (snapshot && snapshot.title) || "Verify Inbox";
+  const open = openItems().length;
+  const actionable = canMutate() && open > 0;
+  $("run-title").textContent = title;
+  document.title = actionable ? `(${open}) ${title}` : title;
+  const icon = actionable ? ICONS.signal : ICONS.neutral;
+  if ($("favicon").getAttribute("href") !== icon) $("favicon").setAttribute("href", icon);
+  $("pips").replaceChildren(...status.pips.map((state) => el("span", `pip ${state}`)));
+  $("run-head").textContent = status.head;
+  setLine("run-detail", status.detail);
+  setLine("run-note", canMutate() ? snapshot.note : "");
+  const undoButton = find("undo");
+  if (undoButton) undoButton.disabled = !canMutate();
+}
+
+function docketEntry(item) {
+  const entry = button(item.answered ? "entry" : "entry is-open", `entry:${item.id}`, true, () => select(item.id, true));
+  if (item.id === selected) entry.setAttribute("aria-current", "true");
+  const mark = el("span", "mark", item.answered ? (item.consumed ? "✓" : "○") : "");
+  entry.append(mark, el("span", "id", item.id), rich(el("span", "entry-title"), item.title));
+  let name = `${item.id}: ${item.title}`;
+  if (item.answered) {
+    entry.append(el("span", "entry-answer", outcomeText(item)));
+    name += `. ${outcomeText(item)}. ${item.consumed ? "Read by triage" : "Waiting for triage"}`;
   }
+  entry.setAttribute("aria-label", name);
+  const row = el("li");
+  row.append(entry);
+  return row;
 }
 
-function buildInput(key, label, value, onEnter) {
-  const input = el("input");
-  input.type = "text";
-  input.dataset.k = key;
-  input.disabled = readOnly;
-  input.setAttribute("aria-label", label);
-  input.value = ui.drafts.has(key) ? ui.drafts.get(key) : value;
-  input.addEventListener("input", () => ui.drafts.set(key, input.value));
-  input.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.isComposing) return;
-    event.preventDefault();
-    onEnter(input.value.trim(), input);
-  });
-  return input;
+function docketGroup(label, group, keys) {
+  const head = el("h2", "group-head", label);
+  head.append(el("span", "count", String(group.length)), ...keys.map((key) => el("kbd", "key is-small", key)));
+  const list = el("ol");
+  list.append(...group.map(docketEntry));
+  return [head, list];
 }
 
-function buildOptions(item, decided) {
-  const list = el("ol", "opts");
+function renderDocket() {
+  const open = openItems();
+  const decided = decidedItems();
+  $("docket-toggle").hidden = items().length === 0;
+  $("docket-summary").textContent = `Needs you ${open.length} · Decided ${decided.length}`;
+  const groups = [];
+  if (open.length) groups.push(...docketGroup("Needs you", open, ["j", "k"]));
+  if (decided.length) groups.push(...docketGroup("Decided", decided, open.length ? [] : ["j", "k"]));
+  $("docket").replaceChildren(...groups);
+}
+
+function choiceRow(item, live, { key, keyText, label, tag, chosen, pick }) {
+  const row = button(keyText === "s" ? "choice is-skip" : "choice", key, live, () => { if (!chosen) pick(); });
+  if (item.answered) row.setAttribute("aria-pressed", String(chosen));
+  row.append(el("span", /\d/.test(keyText) ? "key is-signal" : "key", chosen ? "✓" : keyText), rich(el("span", "label"), label));
+  if (tag) row.append(el("span", "tag", tag));
+  return row;
+}
+
+function buildChoices(item, live) {
+  const list = el("div", live && !item.answered ? "choices is-live" : "choices");
   optionsOf(item).forEach((option, index) => {
-    const chosen = decided && !item.skipped && item.answer === option;
-    const button = el("button", chosen ? "opt is-chosen" : "opt");
-    button.type = "button";
-    button.disabled = readOnly;
-    button.dataset.k = `opt:${item.id}:${index}`;
-    if (decided) button.setAttribute("aria-pressed", String(chosen));
-    else if (index < 9) button.append(el("kbd", "", String(index + 1)));
-    const label = el("span", "opt-label");
-    rich(label, option);
-    button.append(label);
-    if (option === item.default) button.append(el("span", "opt-default", item.skipped ? "Kept by skipping" : "Kept if skipped"));
-    button.addEventListener("click", () => { if (!chosen) choose(item, option, false); });
-    const row = el("li");
-    row.append(button);
-    list.append(row);
+    const key = `opt:${item.id}:${index}`;
+    const chosen = Boolean(item.answered) && !item.skipped && item.answer === option;
+    const tag = option === item.default ? "Default" : "";
+    const pick = () => send(item, option, false, key);
+    list.append(choiceRow(item, live, { key, keyText: index < 9 ? String(index + 1) : "", label: option, tag, chosen, pick }));
   });
+  const key = `skip:${item.id}`;
+  const label = item.default ? `Skip and keep “${item.default}”` : "Skip";
+  const pick = () => send(item, item.default || "skipped", true, key);
+  list.append(choiceRow(item, live, { key, keyText: "s", label, tag: "", chosen: Boolean(item.answered && item.skipped), pick }));
   return list;
 }
 
-function buildAnswerField(item, decided) {
-  const wrap = el("div", "field");
-  const input = buildInput(`answer:${item.id}`, `Answer for ${item.id}`, decided ? item.answer || "" : "", (value) => {
-    if (value) choose(item, value, false);
+function buildField(key, labelText, value, live, hint, onEnter, placeholder = "") {
+  const field = el("div", placeholder ? "field is-note" : "field");
+  const input = el("input");
+  Object.assign(input, { id: key, autocomplete: "off", placeholder, disabled: !live, value: draft(key, value) });
+  input.dataset.k = key;
+  input.addEventListener("input", () => drafts.set(key, input.value));
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing || event.repeat) return;
+    event.preventDefault();
+    onEnter(input);
   });
-  input.placeholder = "Type an answer and press Enter";
-  wrap.append(input);
-  return wrap;
+  const label = el("label", "", labelText);
+  label.htmlFor = key;
+  field.append(label, el("kbd", "key is-small", "n"), input, el("small", "", hint));
+  return field;
 }
 
-function buildNote(item, decided) {
-  const key = `note:${item.id}`;
-  if (!ui.noteOpen.has(item.id) && !ui.drafts.get(key)) {
-    if (!decided || !item.note) return null;
-    const note = el("p", "ask-note");
-    rich(note, item.note);
-    return note;
-  }
-  const wrap = el("div", "field");
-  const input = buildInput(key, `Note for ${item.id}`, item.note || "", (value, node) => {
-    if (decided) saveNote(item, value);
-    else node.blur();
-  });
-  input.placeholder = "Note for triage";
-  const hint = decided ? "Enter saves the note for triage’s next pass." : "The note goes out with your choice. Enter or Esc returns to the keys.";
-  wrap.append(input, el("small", "", hint));
-  return wrap;
+function buildAnswerField(item, live) {
+  const key = `answer:${item.id}`;
+  const submit = (input) => { if (input.value.trim()) send(item, input.value.trim(), false, `submit:${item.id}`); };
+  const value = item.answered && !item.skipped ? item.answer || "" : "";
+  const field = buildField(key, `Your answer for ${item.id}`, value, live, "Enter sends your answer.", submit);
+  field.classList.add("has-send");
+  field.querySelector("input").after(button("send", `submit:${item.id}`, live, () => submit(find(key)), "Send answer"));
+  return field;
 }
 
-function buildFoot(item, decided) {
-  const foot = el("div", "ask-foot");
-  const hasOptions = optionsOf(item).length > 0;
-  const action = (label, key, onClick) => {
-    const button = el("button", "link-btn", label);
-    button.type = "button";
-    button.dataset.k = key;
-    button.disabled = readOnly;
-    button.addEventListener("click", onClick);
-    foot.append(button);
-  };
-  if (!decided) action("Skip", `skip:${item.id}`, () => choose(item, item.default || "skipped", true));
-  if (decided && !item.consumed) action("Reopen", `reopen:${item.id}`, () => undo(item.id));
-  if (hasOptions && !ui.noteOpen.has(item.id) && !ui.drafts.get(`note:${item.id}`)) {
-    action(item.note ? "Edit note" : "Add note", `notebtn:${item.id}`, () => openNote(item));
-  }
-  const meta = el("span", "ask-meta");
-  if (decided && item.consumed) {
-    meta.textContent = hasOptions ? "Triage has read this. Choose another option to revise it." : "Triage has read this. Send a new answer to revise it.";
-  } else if (decided) {
-    meta.textContent = "Triage hasn’t read this yet.";
-  } else {
-    meta.append(el("span", item.kind === "bug" ? "kind-bug" : "", KIND_TEXT[item.kind] || KIND_TEXT.ux));
-    meta.append(` ${item.id} from round ${item.round || 1}.`);
-  }
-  foot.append(meta);
-  return foot;
+function buildNoteField(item, live) {
+  const hint = item.answered ? "Enter saves the note for triage." : "Sent with your choice.";
+  return buildField(`note:${item.id}`, "Note for triage", item.note || "", live, hint, (input) => {
+    if (item.answered) saveNote(item, input.value.trim());
+    else input.blur();
+  }, "Add a note for triage (optional)");
 }
 
-function buildAsk(item, decided) {
-  const node = el(decided ? "div" : "section", item.id === ui.active && !decided && !readOnly ? "ask is-active" : "ask");
-  node.dataset.id = item.id;
-  if (!decided) {
-    const title = el("h2", "ask-title");
-    rich(title, item.title);
-    node.append(title);
-    node.addEventListener("focusin", () => setActive(item.id));
-    node.addEventListener("pointerdown", () => setActive(item.id));
+function buildOutcome(item, live) {
+  const line = el("p", "outcome");
+  const mark = el("span", "mark", item.consumed ? "✓" : "○");
+  mark.setAttribute("aria-hidden", "true");
+  line.append(mark, item.consumed ? "Read by triage. Send a new answer to revise it." : "Waiting for triage");
+  if (!item.consumed) {
+    line.append(button("plain", `reopen:${item.id}`, live, () => undo(item.id), "Reopen"));
   }
-  if (item.body) {
-    const body = el("p", "ask-body");
-    rich(body, item.body);
-    node.append(body);
-  }
+  return line;
+}
+
+function buildDetail(item) {
+  const live = canMutate();
+  const node = el("article", "detail");
+  const meta = el("p", "meta");
+  meta.append(el("span", "id", item.id), ` · ${KIND_TEXT[item.kind] || KIND_TEXT.ux} · Round ${item.round || 1}`);
+  const title = rich(el("h2", "question"), item.title);
+  title.tabIndex = -1;
+  node.append(meta, title);
+  if (item.body) node.append(rich(el("p", "body"), item.body));
   const evidence = (Array.isArray(item.evidence) ? item.evidence : []).filter(Boolean);
   if (evidence.length) {
-    const box = el("div", "evidence");
-    for (const snippet of evidence) box.append(el("pre", "", snippet));
-    node.append(box);
+    const slab = el("div", "evidence");
+    slab.setAttribute("role", "group");
+    slab.setAttribute("aria-label", "Evidence");
+    slab.append(...evidence.map((snippet) => el("pre", "", snippet)));
+    node.append(slab);
   }
-  node.append(optionsOf(item).length ? buildOptions(item, decided) : buildAnswerField(item, decided));
-  const note = optionsOf(item).length ? buildNote(item, decided) : null;
-  if (note) node.append(note);
-  node.append(buildFoot(item, decided));
+  if (item.answered) node.append(buildOutcome(item, live));
+  if (!optionsOf(item).length) node.append(buildAnswerField(item, live));
+  node.append(buildChoices(item, live));
+  if (optionsOf(item).length) node.append(buildNoteField(item, live));
   return node;
 }
 
-function buildEntry(item) {
-  const entry = el("details", ui.justDecided === item.id ? "entry just-decided" : "entry");
-  entry.open = ui.expanded.has(item.id);
-  entry.addEventListener("toggle", () => (entry.open ? ui.expanded.add(item.id) : ui.expanded.delete(item.id)));
-  const summary = el("summary");
-  summary.dataset.k = `summary:${item.id}`;
-  const title = el("span", "entry-title");
-  rich(title, item.title);
-  const answer = el("span", "entry-answer");
-  const kept = item.answer && item.answer !== "skipped" ? `Skipped, kept “${item.answer}”` : "Skipped";
-  rich(answer, item.skipped ? kept : item.answer || "");
-  summary.append(title, answer, el("span", "entry-state", item.consumed ? "Read by triage" : "Waiting for triage"));
-  entry.append(summary, buildAsk(item, true));
-  return entry;
-}
-
-function renderChrome(state) {
-  const title = state.title || "Verify Inbox";
-  $("title").textContent = title;
-  document.title = title;
-  const round = state.round || 1;
-  if (!server) $("loop").textContent = "";
-  else if (state.status === "finished") $("loop").textContent = `Finished after round ${round}.`;
-  else $("loop").textContent = state.stage ? `Round ${round}: ${state.stage}` : `Round ${round}`;
-  $("loop").classList.toggle("is-stale", link !== "live");
-  $("loop-note").textContent = state.note || "";
-  $("loop-note").hidden = !state.note;
-}
-
-function renderLead(state, open, decided) {
-  const lead = $("lead");
-  lead.replaceChildren();
-  lead.className = "notice";
-  let head = "";
-  let body = "";
-  if (link === "connecting") {
-    lead.className = "";
-    return;
-  } else if (link === "forbidden") {
-    head = "This link doesn’t match the running inbox.";
-    body = "Open the URL printed in your terminal. It carries the inbox’s current token.";
-  } else if (link === "lost") {
-    head = "The inbox server isn’t responding.";
-    body = "If verification finished, its summary is in your terminal. This page reconnects on its own if the server comes back.";
-  } else if (state.status === "finished") {
-    head = "Verification finished.";
-    body = open.length ? `${plural(open.length, "unanswered question")} went into the final summary.` : "Every question got an answer.";
-  } else if (open.length) {
-    lead.className = "lead";
-    lead.textContent = `${plural(open.length, "question")} for you. Verification keeps running whether you answer or not.`;
-    return;
-  } else {
-    head = "Nothing needs you right now.";
-    body = decided.length
-      ? "Triage reads your answers on its next pass. New questions show up here as they come in."
-      : "Triage posts a question here when a call is yours to make. Verification keeps running meanwhile.";
-  }
-  lead.append(el("p", "notice-head", head), el("p", "notice-body", body));
+function renderStage() {
+  const item = items().find((it) => it.id === selected);
+  const empty = item ? null : emptyState();
+  const signature = JSON.stringify([item, empty, canMutate()]);
+  if (signature === stageSignature) return;
+  stageSignature = signature;
+  if (item) return $("stage").replaceChildren(buildDetail(item));
+  const node = el("div", "detail");
+  node.append(el("h2", "question", empty.head));
+  if (empty.detail) node.append(el("p", "body", empty.detail));
+  $("stage").replaceChildren(node);
 }
 
 function captureFocus() {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || !active.dataset.k) return null;
   const isInput = active instanceof HTMLInputElement;
-  return { key: active.dataset.k, start: isInput ? active.selectionStart : null, end: isInput ? active.selectionEnd : null };
+  return { node: active, key: active.dataset.k, start: isInput ? active.selectionStart : null, end: isInput ? active.selectionEnd : null };
 }
 
 function restoreFocus(saved) {
-  if (!saved) return;
-  const node = document.querySelector(`[data-k="${CSS.escape(saved.key)}"]`);
-  if (!(node instanceof HTMLElement)) return;
+  if (!saved || saved.node.isConnected) return;
+  const node = find(saved.key);
+  if (!node) return;
   node.focus({ preventScroll: true });
   if (node instanceof HTMLInputElement && saved.start !== null) node.setSelectionRange(saved.start, saved.end);
 }
 
 function render() {
-  const saved = captureFocus();
-  const state = server || {};
-  const open = openItems();
-  const decided = items()
-    .filter((it) => it.answered)
-    .sort((a, b) => String(b.answered_at || "").localeCompare(String(a.answered_at || "")));
-  readOnly = link !== "live" || state.status === "finished";
-  if (!open.some((it) => it.id === ui.active)) ui.active = open.length ? open[0].id : "";
-  renderChrome(state);
-  renderLead(state, open, decided);
-  $("queue").replaceChildren(...open.map((item) => buildAsk(item, false)));
-  $("keys").hidden = readOnly || open.length === 0;
-  $("decided").hidden = decided.length === 0;
-  $("ledger").replaceChildren(...decided.map(buildEntry));
-  restoreFocus(saved);
+  const focus = captureFocus();
+  const top = window.scrollY;
+  if (!items().some((it) => it.id === selected)) selected = (openItems()[0] || { id: "" }).id;
+  renderRun();
+  renderDocket();
+  renderStage();
+  restoreFocus(focus);
+  if (window.scrollY !== top) window.scrollTo(window.scrollX, top);
 }
 
 async function refresh(force = false) {
-  if (composing) return;
-  let next = link;
+  if (!force && (pending || composing)) return;
+  let next = "lost";
   let raw = rawState;
   try {
     const res = await fetch("/api/state", { headers: { "X-Inbox-Token": TOKEN }, cache: "no-store" });
     if (res.status === 403) next = "forbidden";
-    else if (res.ok) {
-      raw = await res.text();
-      next = "live";
-    } else next = "lost";
-  } catch (_) {
-    next = "lost";
-  }
-  if (!force && next === link && raw === rawState) return;
+    else if (res.ok) [raw, next] = [await res.text(), "live"];
+  } catch (_) {}
+  // A poll that started before a reply or composition must not repaint over it.
+  if (!force && (pending || composing || (next === link && raw === rawState))) return;
   link = next;
   if (raw !== rawState) {
     rawState = raw;
-    server = JSON.parse(raw);
+    snapshot = JSON.parse(raw);
   }
   render();
 }
@@ -548,44 +558,37 @@ function applyTheme(choice) {
     if (root.dataset.theme) localStorage.setItem(THEME_KEY, choice);
     else localStorage.removeItem(THEME_KEY);
   } catch (_) {}
-  for (const button of document.querySelectorAll("[data-theme-choice]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.themeChoice === (root.dataset.theme || "auto")));
+  for (const choiceButton of document.querySelectorAll("[data-theme-choice]")) {
+    choiceButton.setAttribute("aria-pressed", String(choiceButton.dataset.themeChoice === (root.dataset.theme || "auto")));
   }
 }
 
 document.addEventListener("keydown", (event) => {
-  const target = event.target;
-  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
-    if (event.key === "Escape") {
-      target.blur();
-      const id = (target.dataset.k || "").replace(/^(note|answer):/, "");
-      if (!target.value.trim()) {
-        ui.drafts.delete(target.dataset.k);
-        ui.noteOpen.delete(id);
-        render();
-      }
-    }
+  if (event.target instanceof HTMLInputElement) {
+    if (event.key === "Escape" && !event.isComposing) event.target.blur();
     return;
   }
-  if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || readOnly) return;
-  const open = openItems();
-  const index = open.findIndex((it) => it.id === ui.active);
-  const item = open[index];
-  const option = item && /^[1-9]$/.test(event.key) ? optionsOf(item)[Number(event.key) - 1] : undefined;
+  if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.repeat) return;
+  const order = [...openItems(), ...decidedItems()];
+  const index = order.findIndex((it) => it.id === selected);
+  const item = order[index];
+  const answerable = Boolean(item) && !item.answered && canMutate();
+  const option = answerable && /^[1-9]$/.test(event.key) ? optionsOf(item)[Number(event.key) - 1] : undefined;
   if (event.key === "j" || event.key === "k") {
-    const next = open[index + (event.key === "j" ? 1 : -1)];
-    if (next) setActive(next.id, true);
-  } else if (option !== undefined) choose(item, option, false);
-  else if (event.key === "s" && item) choose(item, item.default || "skipped", true);
-  else if (event.key === "n" && item) openNote(item);
-  else if (event.key === "u" && undoTarget) undo(undoTarget);
+    const next = order[index === -1 ? 0 : index + (event.key === "j" ? 1 : -1)];
+    if (next) select(next.id);
+  } else if (option !== undefined) send(item, option, false, `opt:${item.id}:${Number(event.key) - 1}`);
+  else if (event.key === "s" && answerable) send(item, item.default || "skipped", true, `skip:${item.id}`);
+  else if (event.key === "n" && item) find(`${optionsOf(item).length ? "note" : "answer"}:${item.id}`)?.focus();
+  else if (event.key === "u" && undoId) undo(undoId);
   else return;
   event.preventDefault();
 });
 document.addEventListener("compositionstart", () => { composing = true; });
 document.addEventListener("compositionend", () => { composing = false; });
-for (const button of document.querySelectorAll("[data-theme-choice]")) {
-  button.addEventListener("click", () => applyTheme(button.dataset.themeChoice));
+$("docket-toggle").addEventListener("click", () => setDocketOpen(!$("docket").classList.contains("is-open")));
+for (const choiceButton of document.querySelectorAll("[data-theme-choice]")) {
+  choiceButton.addEventListener("click", () => applyTheme(choiceButton.dataset.themeChoice));
 }
 
 applyTheme(document.documentElement.dataset.theme || "auto");
