@@ -83,10 +83,37 @@ Never `ignore` a reproducible bug.
 
 ### Non-blocking ask channel
 
-Use whatever async channel the environment provides (for example an interactive
-local viewer, an async inbox or a draft PR comment). Never pause the loop
-waiting for a reply. Check for answers at the start of the next triage pass, and
-carry unresolved items into the final summary.
+This skill bundles a zero-dependency localhost inbox at `scripts/inbox.py`
+(Python 3 standard library only, bound to `127.0.0.1`, storing state in a
+private `$TMPDIR` folder so private or work code never leaves localhost and
+never dirties git). If the user already has an active async channel in the
+current session, use it; otherwise use the bundled inbox:
+
+```sh
+# 1. Start once when your first triage pass produces any `ask` items
+python3 <skill-dir>/scripts/inbox.py start --title "Verify: <branch>"
+# Prints {"url": "http://127.0.0.1:.../...", "state": "...", "pid": ...}
+# Share the URL once in chat so the user can reply whenever they glance over.
+
+# 2. Post batched optional UX/DX asks or ambiguous bug choices without pausing
+python3 <skill-dir>/scripts/inbox.py ask --state "$STATE" \
+  --id U1 --kind ux --round 1 \
+  --title "Exclude build directories from preview tree?" \
+  --body "Explorers saw dist/ inside the folder preview." \
+  --option "Keep current behavior" --option "Skip build dirs" \
+  --default "Keep current behavior"
+
+# 3. Update live progress and read any new answers at the start of the next triage pass
+python3 <skill-dir>/scripts/inbox.py status --state "$STATE" --round 2 --stage "Re-running fresh explorers"
+python3 <skill-dir>/scripts/inbox.py read --state "$STATE" --unread --json
+
+# 4. Stop cleanly when the verify loop finishes (unanswered asks go into the final summary)
+python3 <skill-dir>/scripts/inbox.py stop --state "$STATE"
+```
+
+Never pause the loop waiting for a reply. On headless or SSH sessions without a
+browser, the user can reply from the terminal with
+`inbox.py reply --state "$STATE" --id ID --answer "..."`.
 
 ## 4. Implement, gate and loop
 

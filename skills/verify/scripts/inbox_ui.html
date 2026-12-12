@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Verify Inbox</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-muted: #f0f2f5;
+    --ink: #17191c;
+    --muted: #5b636e;
+    --border: #dfe3e8;
+    --accent: #2563eb;
+    --accent-soft: #eaf1ff;
+    --accent-ink: #1d4ed8;
+    --amber-soft: #fef3c7;
+    --amber-ink: #92400e;
+    --green: #16a34a;
+    --green-soft: #dcfce7;
+    --green-ink: #166534;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-muted: #1e232d;
+      --ink: #e8ecf2;
+      --muted: #9aa4b2;
+      --border: #2a3140;
+      --accent: #60a5fa;
+      --accent-soft: #172542;
+      --accent-ink: #93c5fd;
+      --amber-soft: #3a2a0d;
+      --amber-ink: #fcd34d;
+      --green: #4ade80;
+      --green-soft: #122e1e;
+      --green-ink: #86efac;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 28px 20px 64px; }
+  header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  }
+  .pill.running { background: var(--green-soft); color: var(--green-ink); }
+  .pill.finished { background: var(--surface-muted); color: var(--muted); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .pill.finished .dot { background: var(--muted); }
+  .meta { margin-top: 8px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .subnote {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  h2 {
+    margin: 26px 0 12px; font-size: 13px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); font-weight: 650;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card.answered { opacity: 0.88; }
+  .card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge {
+    font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px;
+  }
+  .badge.ux { background: var(--accent-soft); color: var(--accent-ink); }
+  .badge.bug { background: var(--amber-soft); color: var(--amber-ink); }
+  .badge.id { background: var(--surface-muted); color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .badge.done { background: var(--green-soft); color: var(--green-ink); }
+  .badge.queued { background: var(--surface-muted); color: var(--muted); }
+  .card-title { margin: 0 0 6px; font-size: 15.5px; font-weight: 620; }
+  .card-body { margin: 0 0 14px; font-size: 13.5px; color: var(--muted); white-space: pre-wrap; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em; background: var(--surface-muted); padding: 1px 5px; border-radius: 4px; color: var(--ink);
+  }
+  .options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .opt-btn {
+    text-align: left; cursor: pointer; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 9px; padding: 10px 13px;
+    font-size: 13.5px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .opt-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .opt-btn.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .default-tag { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .reply-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  textarea {
+    flex: 1; min-width: 220px; min-height: 40px; max-height: 140px; resize: vertical;
+    font: inherit; font-size: 13.5px; padding: 9px 11px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .actions { display: flex; gap: 8px; align-items: flex-start; }
+  .btn {
+    cursor: pointer; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600;
+    border: 1px solid transparent; transition: opacity 0.12s;
+  }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn:hover { opacity: 0.9; }
+  .answer-box {
+    background: var(--surface-muted); border-radius: 8px; padding: 10px 12px;
+    font-size: 13.5px; margin-top: 8px;
+  }
+  .empty {
+    text-align: center; padding: 28px 16px; color: var(--muted); font-size: 13.5px;
+    background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="header-top">
+      <h1 id="title">Verify Inbox</h1>
+      <span id="status-pill" class="pill running"><span class="dot"></span><span id="status-label">Running</span></span>
+    </div>
+    <div id="status-meta" class="meta"></div>
+    <div class="subnote">
+      <span>Optional non-blocking channel: the verify loop keeps going whether or not you reply.</span>
+      <span id="counts"></span>
+    </div>
+  </header>
+
+  <section>
+    <h2>Open questions</h2>
+    <div id="open-list"></div>
+  </section>
+
+  <section id="answered-section" style="display:none;">
+    <h2>Answered</h2>
+    <div id="answered-list"></div>
+  </section>
+</div>
+
+<script>
+const TOKEN = new URLSearchParams(window.location.search).get("token") || "";
+const drafts = new Map();
+const selectedOpt = new Map();
+let lastHash = "";
+
+function appendFormattedText(el, text) {
+  const parts = String(text || "").split(/(`[^`]+`)/g);
+  for (const part of parts) {
+    if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
+      const code = document.createElement("code");
+      code.textContent = part.slice(1, -1);
+      el.appendChild(code);
+    } else if (part) {
+      el.appendChild(document.createTextNode(part));
+    }
+  }
+}
+
+async function submitReply(id, answer, note, skipped) {
+  const res = await fetch("/api/reply", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Inbox-Token": TOKEN },
+    body: JSON.stringify({ id, answer, note, skipped: !!skipped }),
+  });
+  if (res.ok) {
+    drafts.delete(id);
+    selectedOpt.delete(id);
+    lastHash = "";
+    await refresh();
+  }
+}
+
+function buildOpenCard(item) {
+  const card = document.createElement("div");
+  card.className = "card";
+
+  const head = document.createElement("div");
+  head.className = "card-head";
+  const kind = document.createElement("span");
+  kind.className = "badge " + (item.kind === "bug" ? "bug" : "ux");
+  kind.textContent = item.kind === "bug" ? "Ambiguous bug" : "UX / DX";
+  const idBadge = document.createElement("span");
+  idBadge.className = "badge id";
+  idBadge.textContent = item.id;
+  const roundBadge = document.createElement("span");
+  roundBadge.className = "badge queued";
+  roundBadge.textContent = "Round " + item.round;
+  head.append(kind, idBadge, roundBadge);
+
+  const title = document.createElement("div");
+  title.className = "card-title";
+  appendFormattedText(title, item.title);
+
+  const body = document.createElement("div");
+  body.className = "card-body";
+  appendFormattedText(body, item.body);
+
+  card.append(head, title, body);
+
+  if (Array.isArray(item.options) && item.options.length > 0) {
+    const optsWrap = document.createElement("div");
+    optsWrap.className = "options";
+    const current = selectedOpt.get(item.id) || "";
+    for (const opt of item.options) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "opt-btn" + (current === opt ? " selected" : "");
+      const label = document.createElement("span");
+      appendFormattedText(label, opt);
+      btn.appendChild(label);
+      if (item.default && item.default === opt) {
+        const tag = document.createElement("span");
+        tag.className = "default-tag";
+        tag.textContent = "Default if skipped";
+        btn.appendChild(tag);
+      }
+      btn.addEventListener("click", () => {
+        selectedOpt.set(item.id, opt);
+        for (const sibling of optsWrap.querySelectorAll(".opt-btn")) {
+          sibling.classList.remove("selected");
+        }
+        btn.classList.add("selected");
+      });
+      optsWrap.appendChild(btn);
+    }
+    card.appendChild(optsWrap);
+  }
+
+  const row = document.createElement("div");
+  row.className = "reply-row";
+  const ta = document.createElement("textarea");
+  ta.placeholder = item.options && item.options.length
+    ? "Optional note or custom reply..."
+    : "Type a quick answer...";
+  ta.value = drafts.get(item.id) || "";
+  ta.addEventListener("input", () => drafts.set(item.id, ta.value));
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+  const send = document.createElement("button");
+  send.type = "button";
+  send.className = "btn primary";
+  send.textContent = "Send reply";
+  send.addEventListener("click", () => {
+    const chosen = selectedOpt.get(item.id) || "";
+    const text = ta.value.trim();
+    if (!chosen && !text) { ta.focus(); return; }
+    submitReply(item.id, chosen || text, chosen ? text : "", false);
+  });
+
+  const skip = document.createElement("button");
+  skip.type = "button";
+  skip.className = "btn ghost";
+  skip.textContent = "Skip";
+  skip.addEventListener("click", () => submitReply(item.id, item.default || "skipped", "", true));
+
+  actions.append(send, skip);
+  row.append(ta, actions);
+  card.appendChild(row);
+  return card;
+}
+
+function buildAnsweredCard(item) {
+  const card = document.createElement("div");
+  card.className = "card answered";
+
+  const head = document.createElement("div");
+  head.className = "card-head";
+  const idBadge = document.createElement("span");
+  idBadge.className = "badge id";
+  idBadge.textContent = item.id;
+  const state = document.createElement("span");
+  state.className = "badge " + (item.consumed ? "done" : "queued");
+  state.textContent = item.skipped
+    ? "Skipped"
+    : (item.consumed ? "Picked up by triage" : "Queued for next round");
+  head.append(idBadge, state);
+
+  const title = document.createElement("div");
+  title.className = "card-title";
+  appendFormattedText(title, item.title);
+
+  const box = document.createElement("div");
+  box.className = "answer-box";
+  appendFormattedText(box, item.skipped ? "Kept default: " + (item.answer || "none") : item.answer);
+  if (item.note) {
+    const note = document.createElement("div");
+    note.style.marginTop = "4px";
+    note.style.color = "var(--muted)";
+    appendFormattedText(note, item.note);
+    box.appendChild(note);
+  }
+  card.append(head, title, box);
+  return card;
+}
+
+function render(data) {
+  document.getElementById("title").textContent = data.title || "Verify Inbox";
+  const pill = document.getElementById("status-pill");
+  const finished = data.status === "finished";
+  pill.className = "pill " + (finished ? "finished" : "running");
+  document.getElementById("status-label").textContent = finished ? "Finished" : "Running";
+
+  const meta = document.getElementById("status-meta");
+  meta.textContent = "";
+  const bits = ["Round " + (data.round || 1)];
+  if (data.stage) bits.push(data.stage);
+  if (data.note) bits.push(data.note);
+  for (const bit of bits) {
+    const span = document.createElement("span");
+    span.textContent = bit;
+    meta.appendChild(span);
+  }
+
+  const items = Array.isArray(data.items) ? data.items : [];
+  const open = items.filter((it) => !it.answered);
+  const done = items.filter((it) => it.answered);
+  document.getElementById("counts").textContent = open.length + " open · " + done.length + " answered";
+
+  const openEl = document.getElementById("open-list");
+  const activeTag = document.activeElement && document.activeElement.tagName;
+  if (activeTag !== "TEXTAREA") {
+    openEl.textContent = "";
+    if (open.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = finished
+        ? "Verification finished with no unanswered questions."
+        : "No open questions yet. Optional asks from triage will appear here live.";
+      openEl.appendChild(empty);
+    } else {
+      for (const item of open) openEl.appendChild(buildOpenCard(item));
+    }
+  }
+
+  const ansSec = document.getElementById("answered-section");
+  const ansEl = document.getElementById("answered-list");
+  ansSec.style.display = done.length ? "" : "none";
+  ansEl.textContent = "";
+  for (const item of done) ansEl.appendChild(buildAnsweredCard(item));
+}
+
+async function refresh() {
+  try {
+    const res = await fetch("/api/state", { headers: { "X-Inbox-Token": TOKEN } });
+    if (!res.ok) return;
+    const raw = await res.text();
+    if (raw === lastHash) return;
+    lastHash = raw;
+    render(JSON.parse(raw));
+  } catch (_) {}
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>
