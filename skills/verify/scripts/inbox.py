@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import parse_qs, urlparse
 
 if TYPE_CHECKING:
@@ -86,6 +86,18 @@ def _apply_reply(
             item["consumed"] = False
             return True
     return False
+
+
+def _apply_undo(data: dict[str, Any], *, item_id: str) -> Literal["reopened", "already_read", "unknown"]:
+    for item in data.get("items", []):
+        if item.get("id") == item_id:
+            # Once triage has read an answer it may already be acting on it; only a new answer can revise it.
+            if item.get("answered") and item.get("consumed"):
+                return "already_read"
+            item.update(answered=False, skipped=False, answer="", note="", consumed=False)
+            item.pop("answered_at", None)
+            return "reopened"
+    return "unknown"
 
 
 class _InboxServer(ThreadingHTTPServer):
@@ -173,6 +185,9 @@ class _InboxHandler(BaseHTTPRequestHandler):
         if body is None:
             return
         item_id = str(body.get("id") or "").strip()
+        if item_id and body.get("undo") is True:
+            self._undo_reply(item_id)
+            return
         answer = str(body.get("answer") or "").strip()
         note = str(body.get("note") or "").strip()
         skipped = bool(body.get("skipped"))
@@ -189,6 +204,21 @@ class _InboxHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.NOT_FOUND, {"error": f"unknown item {item_id}"})
             return
         self._send_json(HTTPStatus.OK, {"ok": True})
+
+    def _undo_reply(self, item_id: str) -> None:
+        outcome: dict[str, str] = {}
+
+        def _update(data: dict[str, Any]) -> None:
+            outcome["value"] = _apply_undo(data, item_id=item_id)
+
+        _mutate_state(self._inbox().state_path, _update)
+        if outcome["value"] == "unknown":
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": f"unknown item {item_id}"})
+        elif outcome["value"] == "already_read":
+            error = f"triage already read {item_id}; send a new answer to revise it"
+            self._send_json(HTTPStatus.CONFLICT, {"error": error})
+        else:
+            self._send_json(HTTPStatus.OK, {"ok": True})
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:
@@ -300,6 +330,7 @@ def _cmd_ask(args: argparse.Namespace) -> int:
         "body": args.body,
         "options": list(args.option or []),
         "default": args.default or "",
+        "evidence": list(args.evidence or []),
         "answered": False,
         "skipped": False,
         "answer": "",
@@ -312,7 +343,12 @@ def _cmd_ask(args: argparse.Namespace) -> int:
         items = data.setdefault("items", [])
         for idx, existing in enumerate(items):
             if existing.get("id") == args.id:
-                items[idx] = {**existing, **new_item, "answered": existing.get("answered", False)}
+                preserved = {
+                    key: existing[key]
+                    for key in ("answered", "skipped", "answer", "note", "consumed", "answered_at", "created_at")
+                    if key in existing
+                }
+                items[idx] = {**existing, **new_item, **preserved}
                 return
         items.append(new_item)
 
@@ -405,6 +441,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_ask.add_argument("--body", default="")
     p_ask.add_argument("--option", action="append", default=[])
     p_ask.add_argument("--default", default="")
+    p_ask.add_argument(
+        "--evidence",
+        action="append",
+        default=[],
+        help="Short verbatim snippet shown in monospace, such as CLI output or a README line. Repeatable.",
+    )
 
     p_reply = sub.add_parser("reply", help="Answer or skip a question from the CLI.")
     p_reply.add_argument("--state", required=True)

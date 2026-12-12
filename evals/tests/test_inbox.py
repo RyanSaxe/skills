@@ -126,6 +126,10 @@ def test_inbox_ask_reply_and_unread_consumption(tmp_path: Path) -> None:
                 "Code vs docs conflict on --json empty output",
                 "--body",
                 "Docs say [] while code prints null.",
+                "--evidence",
+                "$ tool list --json\nnull",
+                "--evidence",
+                "README.md:42 prints [] when nothing matches",
                 "--option",
                 "Fix code to print []",
                 "--option",
@@ -147,6 +151,10 @@ def test_inbox_ask_reply_and_unread_consumption(tmp_path: Path) -> None:
             ).returncode
             == 0
         )
+
+        _, live_state = _http_json(f"{base}/api/state", headers={"X-Inbox-Token": token})
+        evidence = {item["id"]: item["evidence"] for item in live_state["items"]}
+        assert evidence == {"U1": [], "B1": ["$ tool list --json\nnull", "README.md:42 prints [] when nothing matches"]}
 
         reply_code, reply_body = _http_json(
             f"{base}/api/reply",
@@ -176,6 +184,40 @@ def test_inbox_ask_reply_and_unread_consumption(tmp_path: Path) -> None:
         assert stop_payload["stopped"] is True
         assert set(stop_payload["answered"]) == {"U1", "B1"}
         assert stop_payload["unanswered"] == []
+
+
+def test_inbox_undo_reopens_only_answers_triage_has_not_read(tmp_path: Path) -> None:
+    state_file = tmp_path / "inbox-undo.json"
+    started = _run_inbox("start", "--title", "Verify: undo-check", "--state", str(state_file))
+    assert started.returncode == 0, started.stderr
+    parsed = urlparse(str(json.loads(started.stdout)["url"]))
+    reply_url = f"{parsed.scheme}://{parsed.netloc}/api/reply"
+    auth = {"X-Inbox-Token": parse_qs(parsed.query)["token"][0]}
+
+    def unread() -> list[dict[str, Any]]:
+        return json.loads(_run_inbox("read", "--state", str(state_file), "--unread", "--json").stdout)
+
+    try:
+        ask = ("ask", "--state", str(state_file), "--title", "Hide dist/?", "--option", "Keep", "--option", "Hide")
+        assert _run_inbox(*ask, "--id", "U1").returncode == 0
+
+        _http_json(reply_url, headers=auth, body={"id": "U1", "answer": "Hide"})
+        assert _http_json(reply_url, headers=auth, body={"id": "U1", "undo": True}) == (HTTPStatus.OK, {"ok": True})
+        assert unread() == []
+
+        _http_json(reply_url, headers=auth, body={"id": "U1", "answer": "Keep"})
+        assert [item["answer"] for item in unread()] == ["Keep"]
+        refused_code, refused = _http_json(reply_url, headers=auth, body={"id": "U1", "undo": True})
+        assert refused_code == HTTPStatus.CONFLICT
+        assert "already read U1" in refused["error"]
+
+        _http_json(reply_url, headers=auth, body={"id": "U1", "answer": "Hide", "note": "Changed my mind"})
+        assert [(item["answer"], item["note"]) for item in unread()] == [("Hide", "Changed my mind")]
+
+        missing_code, _ = _http_json(reply_url, headers=auth, body={"id": "NOPE", "undo": True})
+        assert missing_code == HTTPStatus.NOT_FOUND
+    finally:
+        _run_inbox("stop", "--state", str(state_file))
 
 
 def test_inbox_unknown_reply_fails_clearly(tmp_path: Path) -> None:

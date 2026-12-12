@@ -102,6 +102,13 @@ python3 <skill-dir>/scripts/inbox.py ask --state "$STATE" \
   --body "Explorers saw dist/ inside the folder preview." \
   --option "Keep current behavior" --option "Skip build dirs" \
   --default "Keep current behavior"
+# For ambiguous bugs, add short verbatim --evidence snippets (repeatable)
+python3 <skill-dir>/scripts/inbox.py ask --state "$STATE" \
+  --id B1 --kind bug --round 1 \
+  --title "Should --json print [] or null when nothing matches?" \
+  --evidence $'$ tool list --json\nnull' \
+  --evidence "README.md:42: prints [] when nothing matches" \
+  --option "Fix the code to print []" --option "Update the docs to say null"
 
 # 3. Update live progress and read any new answers at the start of the next triage pass
 python3 <skill-dir>/scripts/inbox.py status --state "$STATE" --round 2 --stage "Re-running fresh explorers"
@@ -111,9 +118,11 @@ python3 <skill-dir>/scripts/inbox.py read --state "$STATE" --unread --json
 python3 <skill-dir>/scripts/inbox.py stop --state "$STATE"
 ```
 
-Never pause the loop waiting for a reply. On headless or SSH sessions without a
-browser, the user can reply from the terminal with
-`inbox.py reply --state "$STATE" --id ID --answer "..."`.
+Never pause the loop waiting for a reply. The page records a choice with one
+click or keypress, and the user can revise it later. A revised answer comes back
+through `read --unread` again, so treat the latest reply for each id as current.
+On headless or SSH sessions without a browser, the user can reply from the
+terminal with `inbox.py reply --state "$STATE" --id ID --answer "..."`.
 
 ## 4. Implement, gate and loop
 
